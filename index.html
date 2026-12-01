@@ -658,7 +658,7 @@ tr.sel td { background: var(--bg); }
     ui.score.disabled = true; ui.abstain.disabled = true;
     E.undo.disabled = true; setZoom(1); setMode("select");
     E.saveNote.textContent = "Saves one .zip with the photo and your boxes, ready for retraining later. Keep it private, like the photos." +
-      (window.self !== window.top ? " If nothing downloads here, open the page on its own (GitHub Pages) and save from there." : "");
+      "";
     setStatus("Correcting. Your changes stay in this tab until you save them.", 1);
     edRefresh();
   }
@@ -869,12 +869,22 @@ tr.sel td { background: var(--bg); }
   });
   E.save.addEventListener("click", async () => {
     try {
-      const blob = await exportZip(), a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = zipName(); document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      const blob = await exportZip(), name = zipName();
+      // Inside claude.ai the page saves through the viewer's downloads permission; elsewhere a normal download link.
+      const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+      if (dl) await dl.save({ filename: name, data: blob });
+      else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      }
       ed.dirty = false; E.stop.textContent = "Stop correcting"; delete E.stop.dataset.armed;
-      setStatus(`Saved ${a.download}.`, 1);
-    } catch (e) { console.error(e); setStatus("Could not save: " + (e && e.message ? e.message : e) + ".", null, true); }
+      setStatus(`Saved ${name}.`, 1);
+    } catch (e) {
+      console.error(e);
+      const msg = e && e.code === "declined" ? "the save was cancelled" : (e && e.message ? e.message : e);
+      setStatus("Could not save: " + msg + ".", null, true);
+    }
   });
   E.open.addEventListener("click", () => E.file.click());
   E.file.addEventListener("change", () => { const f = E.file.files[0]; E.file.value = ""; if (f) openCorrections(f).catch((e) => { console.error(e); setStatus("Could not open that file: " + (e && e.message ? e.message : e) + ".", 0, true); }); });
