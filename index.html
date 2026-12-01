@@ -1,3 +1,5 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ColonyCatcher</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,6 +33,7 @@
   --accent: #5cc0a3; --accent-fg: #0d1513; --warn-bg: #3a3014; --warn-fg: #f3d78a; --err: #ff8a7a;
   color-scheme: dark;
 }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
 .wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 48px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -80,6 +83,36 @@ th { font-weight: 500; color: var(--muted); font-size: 0.75rem; text-transform: 
 td.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; text-align: right; }
 tr:last-child td { border-bottom: none; }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+/* correction editor */
+input[type=text], select { font: inherit; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; box-sizing: border-box; min-width: 0; }
+label.check { flex-direction: row; align-items: flex-start; gap: 8px; color: var(--fg); }
+label.check input { margin-top: 4px; accent-color: var(--accent); }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.stage.editing { max-height: 78vh; overflow: auto; }
+#edInner { position: relative; width: 100%; margin: 0 auto; }
+#edInner img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+#edSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#edSvg .bx { cursor: move; touch-action: none; }
+#edSvg .h { touch-action: none; }
+#edSvg.adding, #edSvg.adding .bx { cursor: crosshair; touch-action: none; }
+#edSvg text { pointer-events: none; font-family: var(--font-body); font-weight: 600; }
+.edbar { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; }
+.seg button:first-child { border-radius: 7px 0 0 7px; }
+.seg button:last-child { border-radius: 0 7px 7px 0; border-left: none; }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.zoom { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.zoom output { font-family: var(--font-data); font-size: 0.85rem; min-width: 4ch; text-align: center; }
+.zoom button { padding: 6px 11px; }
+.insp { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.insp .who { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.insp .who b { font-family: var(--font-display); font-weight: 500; font-size: 1.05rem; }
+.insp label.check { align-self: center; }
+tr.sel td { background: var(--bg); }
+#edRows tr { cursor: pointer; }
+.changed { color: var(--accent); font-weight: 500; }
 </style>
 
 <div class="wrap">
@@ -112,6 +145,26 @@ tr:last-child td { border-bottom: none; }
       <label for="litres">Litres of air sampled (for CFU/m³)
         <input type="number" id="litres" min="1" step="1" value="200"></label>
 
+      <div class="step" id="corrStep">
+        <span class="stepname">3. Correct (optional)</span>
+        <button id="edStart" type="button" class="primary" hidden>Correct this plate</button>
+        <div id="edPlate" class="step" hidden>
+          <label for="edSite">Building or site code
+            <input type="text" id="edSite" autocomplete="off" placeholder="e.g. B04"></label>
+          <label for="edSample">Sample ID
+            <input type="text" id="edSample" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" id="edComplete"> Every colony on the plate has a box</label>
+          <label class="check"><input type="checkbox" id="edReviewed"> I have checked every name</label>
+          <div class="btnrow">
+            <button id="edSave" type="button" class="primary">Save corrections</button>
+            <button id="edStop" type="button">Stop correcting</button>
+          </div>
+          <p class="note" id="edSaveNote">Saves one .zip with the photo and your boxes, ready for retraining later. Keep it private, like the photos.</p>
+        </div>
+        <button id="edOpen" type="button">Open saved corrections</button>
+        <input type="file" id="edFile" accept=".zip,application/zip" hidden>
+      </div>
+
       <div>
         <div class="status" id="status" role="status">Start by choosing the model files.</div>
         <div class="bar" aria-hidden="true"><i id="bar"></i></div>
@@ -122,12 +175,44 @@ tr:last-child td { border-bottom: none; }
     <section class="result" aria-label="Result">
       <div class="summary" id="summary"></div>
       <div class="warn" id="warn" hidden></div>
-      <div class="stage" id="stage"><div class="empty" id="empty">The marked-up photo appears here, with each colony numbered and coloured by genus.</div><img id="out" alt="Plate photo with detected colonies marked" hidden></div>
+      <div class="edbar" id="edBar" hidden>
+        <div class="tools">
+          <div class="seg" role="group" aria-label="Tool">
+            <button id="edSelect" type="button" aria-pressed="true">Select</button>
+            <button id="edAdd" type="button" aria-pressed="false">Add box</button>
+          </div>
+          <button id="edUndo" type="button" disabled>Undo</button>
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button>
+            <output id="zoomVal">100%</output>
+            <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div class="insp" id="insp" hidden>
+          <div class="who"><b id="selName">Colony</b><span class="note" id="selModel"></span></div>
+          <label for="selLabel">Name
+            <select id="selLabel"></select></label>
+          <label for="selTaxon">Species or genus as written (optional)
+            <input type="text" id="selTaxon" list="taxa" autocomplete="off" placeholder="e.g. Alternaria"></label>
+          <label class="check"><input type="checkbox" id="selMic"> Confirmed by microscopy</label>
+          <button id="selDel" type="button">Delete box</button>
+        </div>
+        <p class="note" id="edHint">Click a box to rename it. Drag inside a box to move it, or drag a corner to resize it. Use Add box to draw a colony the model missed. Keys: number keys set the name, 0 for unknown, Delete removes, A toggles Add box, Ctrl+Z undoes.</p>
+        <datalist id="taxa"></datalist>
+      </div>
+      <div class="stage" id="stage"><div class="empty" id="empty">The marked-up photo appears here, with each colony numbered and coloured by genus.</div><img id="out" alt="Plate photo with detected colonies marked" hidden>
+        <div id="edView" hidden><div id="edInner"><img id="edImg" alt="Plate photo being corrected"><svg id="edSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colony boxes"></svg></div></div></div>
       <p class="note" id="saveNote" hidden>To keep the marked-up photo, right-click it (or press and hold on a phone) and save the image.</p>
       <div class="tablewrap" id="tableWrap" hidden>
         <table>
           <thead><tr><th scope="col">#</th><th scope="col">Suggestion</th><th scope="col">Confidence</th><th scope="col">Detection score</th><th scope="col">Runner-up</th></tr></thead>
           <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="tablewrap" id="edTableWrap" hidden>
+        <table>
+          <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Model said</th><th scope="col">Changes</th><th scope="col">Microscopy</th></tr></thead>
+          <tbody id="edRows"></tbody>
         </table>
       </div>
     </section>
@@ -145,7 +230,7 @@ tr:last-child td { border-bottom: none; }
   const ui = { drop: $("drop"), file: $("file"), pickModel: $("pickModel"), modelFiles: $("modelFiles"), modelState: $("modelState"), score: $("score"), abstain: $("abstain"), litres: $("litres"),
     status: $("status"), bar: $("bar"), out: $("out"), empty: $("empty"), summary: $("summary"), warn: $("warn"),
     rows: $("rows"), tableWrap: $("tableWrap"), saveNote: $("saveNote") };
-  let models = null, last = null, busy = false;
+  let models = null, last = null, busy = false, ed = null; // ed: correction editor state
 
   const setStatus = (text, frac, err) => {
     ui.status.textContent = text; ui.status.classList.toggle("err", !!err);
@@ -373,7 +458,7 @@ tr:last-child td { border-bottom: none; }
     const todo = boxes.filter((d) => !last.cache.has(key(d)));
     const size = cfg.clf_size, n = size * size * 3, nc = cfg.classes.length, batch = 8;
     for (let i = 0; i < todo.length; i += batch) {
-      const chunk = todo.slice(i, i + batch), crops = chunk.map((d) => cropCHW(last.px, d, size));
+      const chunk = todo.slice(i, i + batch), crops = chunk.map((d) => cropCHW(ensurePx(), d, size));
       const acc = chunk.map(() => new Float32Array(nc));
       for (let k = 0; k < 4; k++) {
         const x = new Float32Array(chunk.length * n);
@@ -390,7 +475,7 @@ tr:last-child td { border-bottom: none; }
 
   let renderSeq = 0;
   async function render() {
-    if (!last) return;
+    if (!last || ed) return;
     const seq = ++renderSeq;
     const thr = +ui.score.value, abstain = +ui.abstain.value, { img, raw, classes } = last;
     // same order as the Python app: filter by score, then merge nested boxes
@@ -404,6 +489,7 @@ tr:last-child td { border-bottom: none; }
     });
     // sort top-to-bottom, left-to-right for easier reading
     colonies.sort((a, b) => (a.box[1] + a.box[3]) - (b.box[1] + b.box[3]) || (a.box[0] - b.box[0]));
+    last.colonies = colonies;
 
     const c = canvasOf(img.width, img.height), g = c.getContext("2d");
     g.drawImage(img, 0, 0);
@@ -422,22 +508,12 @@ tr:last-child td { border-bottom: none; }
       ui.out.hidden = false; ui.empty.hidden = true; ui.saveNote.hidden = false;
     }, "image/jpeg", 0.9);
 
-    const counts = {}; colonies.forEach((col) => { counts[col.genus] = (counts[col.genus] || 0) + 1; });
-    const litres = +ui.litres.value, cfu = litres > 0 ? Math.round(colonies.length * 1000 / litres) : null;
-    ui.summary.replaceChildren();
-    const chip = (label, value, colour, cls) => {
-      const el = document.createElement("span"); el.className = "chip" + (cls ? " " + cls : "");
-      if (colour) { const dot = document.createElement("i"); dot.className = "dot"; dot.style.background = colour; el.append(dot); }
-      el.append(label + " "); const b = document.createElement("b"); b.textContent = value; el.append(b); ui.summary.append(el);
-    };
-    chip("Colonies", colonies.length, null, "total");
-    if (cfu != null) chip("CFU/m³ (uncorrected)", cfu, null, "total");
-    [...classes, "uncertain"].forEach((k) => { if (counts[k]) chip(k, counts[k], COLOURS[k]); });
-
+    showSummary(colonies.map((col) => col.genus), classes, "uncertain");
     const warn = [];
     if (colonies.length > 50) warn.push(`This plate has more than 50 colonies. The model was trained on plates with up to 49, so it probably undercounts here.`);
     if (!colonies.length) warn.push("No colonies found. If the plate has colonies, try a lower detection score, or a photo taken from straight above.");
     ui.warn.textContent = warn.join(" "); ui.warn.hidden = !warn.length;
+    $("edStart").hidden = false;
 
     ui.rows.replaceChildren(...colonies.map((col, i) => {
       const tr = document.createElement("tr");
@@ -449,9 +525,26 @@ tr:last-child td { border-bottom: none; }
     ui.tableWrap.hidden = !colonies.length;
   }
 
+  // Chips above the photo: total, CFU/m³ and one per name. labels: one name per colony.
+  function showSummary(labels, classes, unknownName) {
+    const counts = {}; labels.forEach((k) => { counts[k] = (counts[k] || 0) + 1; });
+    const litres = +ui.litres.value, cfu = litres > 0 ? Math.round(labels.length * 1000 / litres) : null;
+    ui.summary.replaceChildren();
+    const chip = (label, value, colour, cls) => {
+      const el = document.createElement("span"); el.className = "chip" + (cls ? " " + cls : "");
+      if (colour) { const dot = document.createElement("i"); dot.className = "dot"; dot.style.background = colour; el.append(dot); }
+      el.append(label + " "); const b = document.createElement("b"); b.textContent = value; el.append(b); ui.summary.append(el);
+    };
+    chip("Colonies", labels.length, null, "total");
+    if (cfu != null) chip("CFU/m³ (uncorrected)", cfu, null, "total");
+    [...classes, unknownName].forEach((k) => { if (counts[k]) chip(k, counts[k], COLOURS[k] || COLOURS.uncertain); });
+  }
+
   async function run(source) {
     if (busy) return;
     if (!models) { setStatus("Choose the model files first (step 1).", 0, true); return; }
+    if (ed && ed.dirty) { setStatus("Save your corrections or press Stop correcting before opening another photo.", null, true); return; }
+    if (ed) stopEditing();
     busy = true;
     try {
       setStatus("Reading the photo…", 0.01);
@@ -459,6 +552,7 @@ tr:last-child td { border-bottom: none; }
       const maxSide = 4032; // phone photo size; larger images are scaled down to save memory
       if (Math.max(img.width, img.height) > maxSide) { const k = maxSide / Math.max(img.width, img.height); img = scaled(img, Math.round(img.width * k), Math.round(img.height * k)); }
       last = await analyse(img);
+      last.name = source && source.name ? source.name : "plate.jpg";
       await render();
       setStatus("Done. Move the sliders to adjust without re-running.", 1);
     } catch (e) {
@@ -479,7 +573,425 @@ tr:last-child td { border-bottom: none; }
   for (const [inp, out] of [[ui.score, "scoreOut"], [ui.abstain, "abstainOut"]]) {
     inp.addEventListener("input", () => { $(out).textContent = (+inp.value).toFixed(2); render(); });
   }
-  ui.litres.addEventListener("input", render);
-  window.__cc = { run, resizeRGBA, range, cropCHW, get last() { return last; } }; // used by tests
+  ui.litres.addEventListener("input", () => (ed ? edRefresh() : render()));
+  // ---------- correction editor ----------
+  // Boxes are kept in the pixel space of the photo the model saw (ed.W × ed.H); the saved
+  // photo is that same image, so the saved boxes line up with it exactly.
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const E = { start: $("edStart"), plate: $("edPlate"), site: $("edSite"), sample: $("edSample"), complete: $("edComplete"), reviewed: $("edReviewed"),
+    save: $("edSave"), stop: $("edStop"), saveNote: $("edSaveNote"), open: $("edOpen"), file: $("edFile"), bar: $("edBar"), sel: $("edSelect"), add: $("edAdd"),
+    undo: $("edUndo"), zin: $("zoomIn"), zout: $("zoomOut"), zval: $("zoomVal"), insp: $("insp"), selName: $("selName"), selModel: $("selModel"),
+    selLabel: $("selLabel"), selTaxon: $("selTaxon"), selMic: $("selMic"), selDel: $("selDel"), view: $("edView"), inner: $("edInner"), img: $("edImg"),
+    svg: $("edSvg"), rows: $("edRows"), tableWrap: $("edTableWrap"), stage: $("stage"), taxa: $("taxa") };
+  const UNKNOWN = "unknown";
+  const ZOOMS = [1, 1.5, 2, 3, 4, 6, 8];
+  const TAXA = ["Alternaria", "Aspergillus", "Aspergillus fumigatus", "Aspergillus niger", "Aspergillus penicillioides", "Aspergillus versicolor",
+    "Botrytis", "Chaetomium", "Cladosporium", "Cladosporium cladosporioides", "Cladosporium herbarum", "Epicoccum", "Fusarium", "Mucor",
+    "Penicillium", "Phoma", "Rhizopus", "Rhodotorula", "Stachybotrys", "Trichoderma", "Ulocladium", "Wallemia", "sterile mycelium", "yeast"];
+  E.taxa.replaceChildren(...TAXA.map((t) => { const o = document.createElement("option"); o.value = t; return o; }));
+
+  // Same grouping as configs/classes*.yaml: a written name -> one of the model's names.
+  function taxonToClass(taxon, classes) {
+    const t = taxon.trim().toLowerCase().replace(/^cf\.\s*/, "");
+    if (!t) return null;
+    const exact = classes.find((c) => c.toLowerCase() === t);
+    if (exact) return exact;
+    if (/^(yeast|rhodotorula)/.test(t) && classes.includes("yeast")) return "yeast";
+    if (/^sterile mycelium/.test(t) && classes.includes("sterile mycelium")) return "sterile mycelium";
+    if (/^aspergillus (cf\. )?fumigatus/.test(t) && classes.includes("Aspergillus fumigatus")) return "Aspergillus fumigatus";
+    const genus = t.split(/\s+/)[0];
+    const g = classes.find((c) => c.toLowerCase() === genus) || classes.find((c) => c.toLowerCase().startsWith(genus + " (other)"));
+    if (g) return g;
+    return classes.includes("other") ? "other" : null;
+  }
+
+  const findBox = (n) => ed.boxes.find((b) => b.n === n);
+  const snapshot = () => JSON.stringify(ed.boxes);
+  function remember(before) { ed.undo.push(before); if (ed.undo.length > 100) ed.undo.shift(); ed.dirty = true; E.undo.disabled = false; }
+  function undo() {
+    if (!ed || !ed.undo.length) return;
+    ed.boxes = JSON.parse(ed.undo.pop()); E.undo.disabled = !ed.undo.length;
+    if (ed.sel != null && !findBox(ed.sel)) ed.sel = null;
+    ed.dirty = true; edRefresh();
+  }
+
+  function ensurePx() {
+    if (!last.px) {
+      const g = canvasOf(last.img.width, last.img.height).getContext("2d"); g.drawImage(last.img, 0, 0);
+      last.px = { data: g.getImageData(0, 0, last.img.width, last.img.height).data, w: last.img.width, h: last.img.height };
+    }
+    return last.px;
+  }
+  // The model can suggest a name for a hand-drawn box when the loaded classifier uses the same names.
+  const canSuggest = () => models && ed && models.cfg.classes.join("|") === ed.classes.join("|");
+
+  function newEditor(classes, W, H) {
+    return { classes, W, H, boxes: [], next: 1, sel: null, mode: "select", zoom: 1, undo: [], dirty: false, drag: null, modelBoxes: 0 };
+  }
+
+  function startEditing() {
+    if (!last || !last.colonies || ed) return;
+    ed = newEditor(last.classes, last.img.width, last.img.height);
+    ed.boxes = last.colonies.map((c, i) => ({
+      n: i + 1, box: c.box.slice(0, 4).map((v) => Math.round(v * 10) / 10), score: c.box[4],
+      label: c.genus === "uncertain" ? UNKNOWN : c.genus, taxon: "", labelSource: c.genus === "uncertain" ? "none" : "model",
+      boxSource: "model", model: { label: c.best, conf: c.conf }, microscopy: false }));
+    ed.next = ed.boxes.length + 1; ed.modelBoxes = ed.boxes.length;
+    E.site.value = ""; E.sample.value = (last.name || "").replace(/\.[^.]+$/, "");
+    E.complete.checked = false; E.reviewed.checked = false;
+    enterEditUI();
+  }
+
+  function enterEditUI() {
+    const c = canvasOf(ed.W, ed.H); c.getContext("2d").drawImage(last.img, 0, 0);
+    c.toBlob((blob) => {
+      if (E.img.dataset.url) URL.revokeObjectURL(E.img.dataset.url);
+      const url = URL.createObjectURL(blob); E.img.dataset.url = url; E.img.src = url;
+    }, "image/jpeg", 0.92);
+    E.svg.setAttribute("viewBox", `0 0 ${ed.W} ${ed.H}`);
+    E.selLabel.replaceChildren(...[...ed.classes, UNKNOWN].map((k, i) => {
+      const o = document.createElement("option"); o.value = k;
+      o.textContent = (k === UNKNOWN ? "0  " : (i + 1) + "  ") + (k === UNKNOWN ? "unknown" : k); return o; }));
+    E.start.hidden = true; E.plate.hidden = false; E.bar.hidden = false; E.view.hidden = false;
+    ui.out.hidden = true; ui.empty.hidden = true; ui.saveNote.hidden = true; ui.tableWrap.hidden = true; ui.warn.hidden = true;
+    E.stage.classList.add("editing");
+    ui.score.disabled = true; ui.abstain.disabled = true;
+    E.undo.disabled = true; setZoom(1); setMode("select");
+    E.saveNote.textContent = "Saves one .zip with the photo and your boxes, ready for retraining later. Keep it private, like the photos." +
+      (window.self !== window.top ? " If nothing downloads here, open the page on its own (GitHub Pages) and save from there." : "");
+    setStatus("Correcting. Your changes stay in this tab until you save them.", 1);
+    edRefresh();
+  }
+
+  function stopEditing() {
+    ed = null;
+    E.plate.hidden = true; E.bar.hidden = true; E.view.hidden = true; E.tableWrap.hidden = true;
+    E.stage.classList.remove("editing");
+    ui.score.disabled = false; ui.abstain.disabled = false;
+    E.stop.textContent = "Stop correcting"; delete E.stop.dataset.armed;
+    if (last && last.colonies && !last.resumed) { E.start.hidden = false; render(); }
+    else { last = null; ui.summary.replaceChildren(); ui.out.hidden = true; ui.empty.hidden = false; E.start.hidden = true; setStatus(models ? "Drop a plate photo." : "Start by choosing the model files.", 0); }
+  }
+
+  function setMode(m) {
+    ed.mode = m; E.sel.setAttribute("aria-pressed", m === "select"); E.add.setAttribute("aria-pressed", m === "add");
+    E.svg.classList.toggle("adding", m === "add");
+  }
+  function setZoom(z) {
+    const st = E.stage, cx = (st.scrollLeft + st.clientWidth / 2) / (st.scrollWidth || 1), cy = (st.scrollTop + st.clientHeight / 2) / (st.scrollHeight || 1);
+    // 100% = the whole plate fits in the frame; zooming in makes the frame scroll
+    const fit = Math.max(200, Math.min(st.clientWidth, window.innerHeight * 0.78 * ed.W / ed.H));
+    ed.zoom = z; E.inner.style.width = Math.floor(fit * z) + "px"; E.zval.textContent = Math.round(z * 100) + "%";
+    E.zin.disabled = z >= ZOOMS[ZOOMS.length - 1]; E.zout.disabled = z <= ZOOMS[0];
+    st.scrollLeft = cx * st.scrollWidth - st.clientWidth / 2; st.scrollTop = cy * st.scrollHeight - st.clientHeight / 2;
+    drawBoxes();
+  }
+  const stepZoom = (d) => { const i = ZOOMS.indexOf(ed.zoom); setZoom(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + d))]); };
+
+  // Image pixels per screen pixel, so strokes, numbers and handles keep the same size on screen at every zoom.
+  const unit = () => ed.W / (E.svg.getBoundingClientRect().width || E.stage.clientWidth || ed.W);
+
+  function el(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.append(e); return e; }
+
+  function drawBoxes() {
+    if (!ed) return;
+    const u = unit(), lw = 2 * u, fs = 13 * u, hs = 10 * u;
+    const area = (b) => (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]);
+    const order = [...ed.boxes].sort((a, b) => area(b) - area(a)); // small boxes on top so they stay clickable
+    const frag = document.createDocumentFragment();
+    for (const b of order) {
+      const [x0, y0, x1, y1] = b.box, colour = COLOURS[b.label] || (b.label === UNKNOWN ? COLOURS.uncertain : COLOURS.other), sel = b.n === ed.sel;
+      const g = el("g", { "data-n": b.n }, frag);
+      el("rect", { class: "bx", x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: colour, "fill-opacity": sel ? 0.18 : 0.001,
+        stroke: colour, "stroke-width": sel ? lw * 1.8 : lw }, g);
+      const t = el("text", { x: x0, y: Math.max(fs, y0 - 2 * u), "font-size": fs, fill: colour, stroke: "#fff", "stroke-width": 3 * u, "paint-order": "stroke" }, g);
+      t.textContent = b.n;
+    }
+    const s = ed.sel != null && findBox(ed.sel);
+    if (s) {
+      const [x0, y0, x1, y1] = s.box, colour = COLOURS[s.label] || COLOURS.uncertain;
+      [[x0, y0, "nwse"], [x1, y0, "nesw"], [x1, y1, "nwse"], [x0, y1, "nesw"]].forEach(([x, y, cur], h) =>
+        el("rect", { class: "h", "data-h": h, x: x - hs / 2, y: y - hs / 2, width: hs, height: hs, fill: "#fff", stroke: colour, "stroke-width": 1.5 * u, style: `cursor:${cur}-resize` }, frag));
+    }
+    if (ed.drag && ed.drag.kind === "draw" && ed.drag.box) {
+      const [x0, y0, x1, y1] = ed.drag.box;
+      el("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "none", stroke: COLOURS.uncertain, "stroke-width": lw, "stroke-dasharray": `${6 * u} ${4 * u}` }, frag);
+    }
+    E.svg.replaceChildren(frag);
+  }
+
+  function changesOf(b) {
+    const c = [];
+    if (b.boxSource === "user") c.push("added");
+    else if (b.boxSource === "model, adjusted") c.push("box adjusted");
+    if (b.labelSource === "user" && b.boxSource !== "user") c.push("renamed");
+    return c.join(", ");
+  }
+
+  function edRefresh() {
+    if (!ed) return;
+    drawBoxes();
+    showSummary(ed.boxes.map((b) => b.label), ed.classes, UNKNOWN);
+    const nChanged = ed.boxes.filter((b) => changesOf(b)).length + removedCount();
+    const warn = [];
+    if (!ed.boxes.length) warn.push("No boxes on this plate. Use Add box to draw each colony.");
+    ui.warn.textContent = warn.join(" "); ui.warn.hidden = !warn.length;
+    // inspector
+    const s = ed.sel != null && findBox(ed.sel);
+    E.insp.hidden = !s;
+    if (s) {
+      E.selName.textContent = `Colony ${s.n}`;
+      E.selModel.textContent = s.model ? `Model said ${s.model.label} (${s.model.conf.toFixed(2)})` : "Drawn by hand";
+      E.selLabel.value = s.label; E.selTaxon.value = s.taxon || ""; E.selMic.checked = !!s.microscopy;
+    }
+    // table, in reading order
+    const rows = [...ed.boxes].sort((a, b) => a.n - b.n).map((b) => {
+      const tr = document.createElement("tr"); tr.dataset.n = b.n; if (b.n === ed.sel) tr.className = "sel";
+      const td = (v, cls) => { const x = document.createElement("td"); x.textContent = v; if (cls) x.className = cls; tr.append(x); };
+      td(b.n, "num"); td(b.taxon ? `${b.label} (${b.taxon})` : b.label);
+      td(b.model ? `${b.model.label} ${b.model.conf.toFixed(2)}` : "—"); td(changesOf(b) || "—", changesOf(b) ? "changed" : "");
+      td(b.microscopy ? "yes" : "");
+      return tr;
+    });
+    E.rows.replaceChildren(...rows); E.tableWrap.hidden = !rows.length;
+    E.save.textContent = nChanged ? `Save corrections (${nChanged} changed)` : "Save corrections";
+  }
+
+  function selectBox(n) {
+    if (!ed) return;
+    ed.sel = n; edRefresh();
+    if (n != null) { const r = E.rows.querySelector(`tr[data-n="${n}"]`); if (r && r.scrollIntoView) r.scrollIntoView({ block: "nearest" }); }
+  }
+  function scrollToBox(b) { // bring a box into view when picked from the table
+    const r = E.svg.getBoundingClientRect(), k = r.width / ed.W, st = E.stage;
+    st.scrollLeft = (b.box[0] + b.box[2]) / 2 * k - st.clientWidth / 2;
+    st.scrollTop = (b.box[1] + b.box[3]) / 2 * k - st.clientHeight / 2;
+  }
+
+  function setLabel(n, label, taxon) {
+    const b = findBox(n); if (!b) return;
+    const before = snapshot();
+    if (taxon !== undefined) { b.taxon = taxon.trim(); const c = taxonToClass(b.taxon, ed.classes); if (c) label = c; }
+    else if (b.taxon && taxonToClass(b.taxon, ed.classes) !== label) b.taxon = ""; // the written name no longer fits
+    if (label != null) { b.label = label; b.labelSource = label === UNKNOWN ? "none" : "user"; }
+    remember(before); edRefresh();
+  }
+  function deleteBox(n) {
+    const before = snapshot(); ed.boxes = ed.boxes.filter((b) => b.n !== n); ed.sel = null; remember(before); edRefresh();
+  }
+  const removedCount = () => Math.max(0, ed.modelBoxes - ed.boxes.filter((b) => b.boxSource !== "user").length);
+
+  async function addBox(box) {
+    const before = snapshot();
+    const b = { n: ed.next++, box: box.map((v) => Math.round(v * 10) / 10), score: null, label: UNKNOWN, taxon: "", labelSource: "none", boxSource: "user", model: null, microscopy: false };
+    ed.boxes.push(b); ed.sel = b.n; remember(before); edRefresh();
+    if (canSuggest()) { // let the classifier suggest a name for the new colony
+      try {
+        ensurePx();
+        const [p] = await classifyBoxes([[...b.box, 1]]); const top = [...p.keys()].sort((i, j) => p[j] - p[i])[0];
+        b.model = { label: ed.classes[top], conf: p[top] };
+        if (b.labelSource === "none" && p[top] >= +ui.abstain.value) { b.label = ed.classes[top]; b.labelSource = "model"; }
+        edRefresh();
+      } catch (e) { console.error(e); }
+    }
+  }
+
+  // ---- pointer editing ----
+  function toImg(e) { const r = E.svg.getBoundingClientRect(); return [(e.clientX - r.left) * ed.W / r.width, (e.clientY - r.top) * ed.H / r.height]; }
+  const clampX = (v) => Math.max(0, Math.min(ed.W, v)), clampY = (v) => Math.max(0, Math.min(ed.H, v));
+  E.svg.addEventListener("pointerdown", (e) => {
+    if (!ed || e.button !== 0) return;
+    const t = e.target, p = toImg(e), g = t.closest && t.closest("[data-n]"), n = g ? +g.dataset.n : null;
+    if (t.dataset && t.dataset.h != null && ed.sel != null) {
+      const b = findBox(ed.sel); ed.drag = { kind: "resize", h: +t.dataset.h, b, start: p, orig: b.box.slice(), before: snapshot() };
+    } else if (ed.mode === "add") {
+      ed.drag = { kind: "draw", start: p, hit: n, box: null };
+    } else if (n != null) {
+      const b = findBox(n); ed.sel = n; ed.drag = { kind: "move", b, start: p, orig: b.box.slice(), before: snapshot() }; edRefresh();
+    } else { selectBox(null); return; }
+    E.svg.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  let rafPending = false;
+  E.svg.addEventListener("pointermove", (e) => {
+    const d = ed && ed.drag; if (!d) return;
+    const p = toImg(e), dx = p[0] - d.start[0], dy = p[1] - d.start[1], u = unit();
+    if (!d.active && Math.hypot(dx, dy) < 3 * u) return; // a click, not a drag
+    d.active = true;
+    if (d.kind === "move") {
+      const [x0, y0, x1, y1] = d.orig, w = x1 - x0, h = y1 - y0, nx = Math.max(0, Math.min(ed.W - w, x0 + dx)), ny = Math.max(0, Math.min(ed.H - h, y0 + dy));
+      d.b.box = [nx, ny, nx + w, ny + h];
+    } else if (d.kind === "resize") {
+      const b = d.orig.slice(), xi = d.h === 0 || d.h === 3 ? 0 : 2, yi = d.h <= 1 ? 1 : 3;
+      b[xi] = clampX(d.orig[xi] + dx); b[yi] = clampY(d.orig[yi] + dy);
+      d.b.box = [Math.min(b[0], b[2]), Math.min(b[1], b[3]), Math.max(b[0], b[2]), Math.max(b[1], b[3])];
+    } else if (d.kind === "draw") {
+      const q = [clampX(p[0]), clampY(p[1])];
+      d.box = [Math.min(d.start[0], q[0]), Math.min(d.start[1], q[1]), Math.max(d.start[0], q[0]), Math.max(d.start[1], q[1])];
+    }
+    if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; drawBoxes(); }); }
+  });
+  function endDrag() {
+    const d = ed && ed.drag; if (!d) return;
+    ed.drag = null;
+    if (d.kind === "draw") {
+      const u = unit();
+      if (d.active && d.box && d.box[2] - d.box[0] >= 4 * u && d.box[3] - d.box[1] >= 4 * u) { addBox(d.box); return; }
+      if (d.hit != null) { selectBox(d.hit); return; } // a click on a box while adding selects it
+      drawBoxes(); return;
+    }
+    if (d.active) {
+      d.b.box = d.b.box.map((v) => Math.round(v * 10) / 10);
+      if (d.b.boxSource === "model") d.b.boxSource = "model, adjusted";
+      remember(d.before);
+    }
+    edRefresh();
+  }
+  E.svg.addEventListener("pointerup", endDrag);
+  E.svg.addEventListener("pointercancel", endDrag);
+  window.addEventListener("resize", () => { if (ed) setZoom(ed.zoom); });
+
+  // ---- controls ----
+  E.start.addEventListener("click", startEditing);
+  E.sel.addEventListener("click", () => setMode("select"));
+  E.add.addEventListener("click", () => setMode(ed.mode === "add" ? "select" : "add"));
+  E.undo.addEventListener("click", undo);
+  E.zin.addEventListener("click", () => stepZoom(1));
+  E.zout.addEventListener("click", () => stepZoom(-1));
+  E.selLabel.addEventListener("change", () => setLabel(ed.sel, E.selLabel.value));
+  E.selTaxon.addEventListener("change", () => setLabel(ed.sel, null, E.selTaxon.value));
+  E.selMic.addEventListener("change", () => { const b = findBox(ed.sel); if (!b) return; const before = snapshot(); b.microscopy = E.selMic.checked; remember(before); edRefresh(); });
+  E.selDel.addEventListener("click", () => deleteBox(ed.sel));
+  E.rows.addEventListener("click", (e) => { const tr = e.target.closest("tr"); if (!tr) return; const n = +tr.dataset.n; selectBox(n); scrollToBox(findBox(n)); });
+  for (const inp of [E.site, E.sample, E.complete, E.reviewed]) inp.addEventListener("change", () => { if (ed) ed.dirty = true; });
+  E.stop.addEventListener("click", () => {
+    if (ed && ed.dirty && !E.stop.dataset.armed) { E.stop.dataset.armed = "1"; E.stop.textContent = "Unsaved changes: click again to discard"; return; }
+    stopEditing();
+  });
+  E.save.addEventListener("click", async () => {
+    try {
+      const blob = await exportZip(), a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = zipName(); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      ed.dirty = false; E.stop.textContent = "Stop correcting"; delete E.stop.dataset.armed;
+      setStatus(`Saved ${a.download}.`, 1);
+    } catch (e) { console.error(e); setStatus("Could not save: " + (e && e.message ? e.message : e) + ".", null, true); }
+  });
+  E.open.addEventListener("click", () => E.file.click());
+  E.file.addEventListener("change", () => { const f = E.file.files[0]; E.file.value = ""; if (f) openCorrections(f).catch((e) => { console.error(e); setStatus("Could not open that file: " + (e && e.message ? e.message : e) + ".", 0, true); }); });
+  document.addEventListener("keydown", (e) => {
+    if (!ed || e.target.closest("input, select, textarea")) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape") { if (ed.mode === "add") setMode("select"); else selectBox(null); }
+    else if (e.key.toLowerCase() === "a") setMode(ed.mode === "add" ? "select" : "add");
+    else if (ed.sel != null && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); deleteBox(ed.sel); }
+    else if (ed.sel != null && /^[0-9]$/.test(e.key)) {
+      const k = +e.key, label = k === 0 ? UNKNOWN : ed.classes[k - 1]; if (label) setLabel(ed.sel, label);
+    }
+  });
+  window.addEventListener("beforeunload", (e) => { if (ed && ed.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---- saving: one zip with annotations.json (COCO, read by colonycatcher's load_coco) and images/<name>.jpg ----
+  const stemOf = () => (E.sample.value.trim() || (last.name || "plate").replace(/\.[^.]+$/, "")).replace(/[^\w.-]+/g, "_");
+  const zipName = () => `${stemOf()}-corrections.zip`;
+
+  async function exportZip() {
+    if (!ed) throw new Error("nothing to save");
+    if (!last.jpeg) {
+      const c = canvasOf(ed.W, ed.H); c.getContext("2d").drawImage(last.img, 0, 0);
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.95));
+      last.jpeg = new Uint8Array(await blob.arrayBuffer());
+    }
+    const imgName = `images/${stemOf()}.jpg`;
+    const cats = ed.classes.map((name, i) => ({ id: i + 1, name }));
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const coco = {
+      info: { description: "ColonyCatcher plate corrections", version: "1", date_created: new Date().toISOString(),
+        model_classes: ed.classes.length === 7 ? "species" : "genus" },
+      images: [{ id: 1, file_name: imgName, width: ed.W, height: ed.H, site_code: E.site.value.trim() || null, sample_id: E.sample.value.trim() || null,
+        complete_labels: E.complete.checked, names_reviewed: E.reviewed.checked, model_boxes_removed: removedCount(), source_file: last.name || null }],
+      categories: cats,
+      annotations: [...ed.boxes].sort((a, b) => a.n - b.n).map((b, i) => {
+        const [x0, y0, x1, y1] = b.box;
+        return { id: i + 1, image_id: 1, bbox: [r1(x0), r1(y0), r1(x1 - x0), r1(y1 - y0)], area: Math.round((x1 - x0) * (y1 - y0)), iscrowd: 0,
+          category_id: b.label === UNKNOWN ? 0 : ed.classes.indexOf(b.label) + 1, number: b.n, taxon: b.taxon || null,
+          label_source: b.labelSource, box_source: b.boxSource, microscopy: !!b.microscopy,
+          model_label: b.model ? b.model.label : null, model_confidence: b.model ? Math.round(b.model.conf * 1000) / 1000 : null,
+          detection_score: b.score != null ? Math.round(b.score * 1000) / 1000 : null };
+      }) };
+    const enc = new TextEncoder();
+    return makeZip([{ name: "annotations.json", data: enc.encode(JSON.stringify(coco, null, 1)) }, { name: imgName, data: last.jpeg }]);
+  }
+
+  async function openCorrections(file) {
+    if (ed && ed.dirty) { setStatus("Save your corrections or press Stop correcting before opening another file.", null, true); return; }
+    if (ed) stopEditing();
+    setStatus("Opening saved corrections…", 0.3);
+    const files = await readZip(file), names = Object.keys(files).filter((n) => !n.startsWith("__MACOSX"));
+    const annName = names.find((n) => /(^|\/)annotations\.json$/.test(n));
+    if (!annName) throw new Error("it has no annotations.json");
+    const coco = JSON.parse(new TextDecoder().decode(files[annName]));
+    const im = coco.images && coco.images[0];
+    if (!im) throw new Error("annotations.json lists no photo");
+    const base = im.file_name.split("/").pop(), imgName = names.find((n) => n.split("/").pop() === base);
+    if (!imgName) throw new Error(`the photo ${base} is missing`);
+    const img = await createImageBitmap(new Blob([files[imgName]]));
+    const classes = [...coco.categories].sort((a, b) => a.id - b.id).map((c) => c.name), cat = Object.fromEntries(coco.categories.map((c) => [c.id, c.name]));
+    last = { img, px: null, raw: [], classes, cache: new Map(), name: im.source_file || base, jpeg: files[imgName], resumed: true, colonies: null };
+    ed = newEditor(classes, img.width, img.height);
+    ed.boxes = coco.annotations.filter((a) => a.image_id === im.id).map((a, i) => {
+      const [x, y, w, h] = a.bbox;
+      return { n: a.number || i + 1, box: [x, y, x + w, y + h], score: a.detection_score ?? null, label: cat[a.category_id] || UNKNOWN, taxon: a.taxon || "",
+        labelSource: a.label_source || (cat[a.category_id] ? "user" : "none"), boxSource: a.box_source || "user",
+        model: a.model_label ? { label: a.model_label, conf: a.model_confidence || 0 } : null, microscopy: !!a.microscopy };
+    });
+    ed.next = Math.max(0, ...ed.boxes.map((b) => b.n)) + 1;
+    ed.modelBoxes = ed.boxes.filter((b) => b.boxSource !== "user").length + (im.model_boxes_removed || 0);
+    E.site.value = im.site_code || ""; E.sample.value = im.sample_id || ""; E.complete.checked = !!im.complete_labels; E.reviewed.checked = !!im.names_reviewed;
+    enterEditUI();
+    setStatus(`Opened ${file.name || "saved corrections"}: ${ed.boxes.length} boxes.`, 1);
+  }
+
+  // Minimal zip (stored, no compression; reads deflated entries too) so saving needs no library.
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  function makeZip(files) {
+    const enc = new TextEncoder(), parts = [], central = [], d = new Date();
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    let off = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
+      h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, name.length, true);
+      parts.push(h, name, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, time, true); c.setUint16(14, date, true);
+      c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      central.push(c, name);
+      off += 30 + name.length + n;
+    }
+    const size = central.reduce((s, x) => s + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, e], { type: "application/zip" });
+  }
+  async function readZip(blob) {
+    const buf = new Uint8Array(await blob.arrayBuffer()), v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), dec = new TextDecoder();
+    let e = buf.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("it is not a zip file");
+    const count = v.getUint16(e + 10, true), out = {}; let p = v.getUint32(e + 16, true);
+    for (let i = 0; i < count; i++) {
+      if (v.getUint32(p, true) !== 0x02014b50) throw new Error("the zip file is damaged");
+      const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+      const name = dec.decode(buf.subarray(p + 46, p + 46 + nl)), start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+      let data = buf.slice(start, start + size);
+      if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+      else if (method !== 0) throw new Error("the zip uses an unsupported compression");
+      if (!name.endsWith("/")) out[name] = data;
+      p += 46 + nl + xl + cl;
+    }
+    return out;
+  }
+  window.__cc = { run, resizeRGBA, range, cropCHW, get last() { return last; }, get ed() { return ed; }, startEditing, exportZip, openCorrections, readZip, selectBox, setLabel }; // used by tests
 })();
 </script>
