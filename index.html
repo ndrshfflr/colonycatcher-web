@@ -85,7 +85,7 @@ tr:last-child td { border-bottom: none; }
 <div class="wrap">
   <header>
     <h1>ColonyCatcher</h1>
-    <p>Counts fungal colonies on a V8 agar plate photo and suggests a genus for each. Everything runs in this browser tab, so the photo is never uploaded.</p>
+    <p>Counts fungal colonies on a V8 agar plate photo and suggests a genus for each, or <i>Aspergillus fumigatus</i> with the species model. Everything runs in this browser tab, so the photo is never uploaded.</p>
   </header>
 
   <div class="grid">
@@ -94,7 +94,7 @@ tr:last-child td { border-bottom: none; }
         <div class="row"><span class="stepname">1. Model</span><span class="pill" id="modelState">not loaded</span></div>
         <button id="pickModel" type="button" class="primary">Choose the two model files</button>
         <input type="file" id="modelFiles" accept=".onnx" multiple hidden>
-        <p class="note">Select both <code>colonycatcher-detector.onnx</code> and <code>colonycatcher-classifier.onnx</code> from the project files. They are read by this browser only, and remembered here for next time.</p>
+        <p class="note">Select <code>colonycatcher-detector.onnx</code> and one classifier: <code>colonycatcher-classifier.onnx</code> (genus) or <code>colonycatcher-classifier-species.onnx</code> (adds <i>A. fumigatus</i>). They are read by this browser only, and remembered here for next time.</p>
       </div>
       <div class="step">
         <span class="stepname">2. Plate photo</span>
@@ -107,7 +107,7 @@ tr:last-child td { border-bottom: none; }
 
       <label for="score"><span class="row"><span>Minimum detection score</span><output id="scoreOut">0.30</output></span>
         <input type="range" id="score" min="0.1" max="0.9" step="0.05" value="0.3"></label>
-      <label for="abstain"><span class="row"><span>Genus confidence needed</span><output id="abstainOut">0.60</output></span>
+      <label for="abstain"><span class="row"><span>Confidence needed</span><output id="abstainOut">0.60</output></span>
         <input type="range" id="abstain" min="0.3" max="0.95" step="0.05" value="0.6"></label>
       <label for="litres">Litres of air sampled (for CFU/m³)
         <input type="number" id="litres" min="1" step="1" value="200"></label>
@@ -116,7 +116,7 @@ tr:last-child td { border-bottom: none; }
         <div class="status" id="status" role="status">Start by choosing the model files.</div>
         <div class="bar" aria-hidden="true"><i id="bar"></i></div>
       </div>
-      <p class="note">Version 0.1, trained on 76 labelled plates. On buildings it had not seen, it counted within about 3 colonies per plate and was right 74% of the time when it gave a confident genus. Plates with more than about 50 colonies are undercounted. Genus suggestions are a decision aid; confirm by microscopy.</p>
+      <p class="note">Version 0.1, trained on 76 labelled plates. On buildings it had not seen, it counted within about 3 colonies per plate and was right 74% of the time when it gave a confident genus. The species model found 75% of the <i>A. fumigatus</i> colonies, and its confident <i>A. fumigatus</i> calls were right 73% of the time. Plates with more than about 50 colonies are undercounted. Genus suggestions are a decision aid; confirm by microscopy.</p>
     </section>
 
     <section class="result" aria-label="Result">
@@ -126,7 +126,7 @@ tr:last-child td { border-bottom: none; }
       <p class="note" id="saveNote" hidden>To keep the marked-up photo, right-click it (or press and hold on a phone) and save the image.</p>
       <div class="tablewrap" id="tableWrap" hidden>
         <table>
-          <thead><tr><th scope="col">#</th><th scope="col">Suggested genus</th><th scope="col">Confidence</th><th scope="col">Detection score</th><th scope="col">Runner-up</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Suggestion</th><th scope="col">Confidence</th><th scope="col">Detection score</th><th scope="col">Runner-up</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -139,6 +139,7 @@ tr:last-child td { border-bottom: none; }
 (() => {
   const COLOURS = { // Okabe-Ito, colour-blind safe
     "Cladosporium": "#0072b2", "Penicillium": "#e69f00", "Aspergillus": "#009e73",
+    "Aspergillus fumigatus": "#009e73", "Aspergillus (other)": "#4d7a6b",
     "sterile mycelium": "#cc79a7", "yeast": "#56b4e9", "other": "#d55e00", "uncertain": "#8a8f8d" };
   const $ = (id) => document.getElementById(id);
   const ui = { drop: $("drop"), file: $("file"), pickModel: $("pickModel"), modelFiles: $("modelFiles"), modelState: $("modelState"), score: $("score"), abstain: $("abstain"), litres: $("litres"),
@@ -152,7 +153,11 @@ tr:last-child td { border-bottom: none; }
   };
   const tick = () => new Promise((r) => setTimeout(r, 0));
 
-  const CFG = { det_size: 768, clf_size: 224, classes: ["Cladosporium", "Penicillium", "Aspergillus", "sterile mycelium", "yeast", "other"] };
+  // Class lists of the published classifiers, told apart by their number of outputs.
+  const CLASS_SETS = {
+    6: ["Cladosporium", "Penicillium", "Aspergillus", "sterile mycelium", "yeast", "other"],
+    7: ["Cladosporium", "Penicillium", "Aspergillus fumigatus", "Aspergillus (other)", "sterile mycelium", "yeast", "other"] };
+  const CFG = { det_size: 768, clf_size: 224, classes: CLASS_SETS[6] };
 
   // Model bytes are kept in this browser's IndexedDB so they only need choosing once.
   const DB = "colonycatcher", STORE = "models";
@@ -181,15 +186,19 @@ tr:last-child td { border-bottom: none; }
     const det = await ort.InferenceSession.create(detBytes, opts);
     const clf = await ort.InferenceSession.create(clfBytes, opts);
     if (!det.inputNames.includes("image") || !clf.inputNames.includes("crops")) throw new Error("these are not the ColonyCatcher model files");
-    models = { det, clf, cfg: CFG };
-    ui.modelState.textContent = "ready"; ui.modelState.classList.add("ok");
+    // find out which classifier this is from the length of its output
+    const probe = await clf.run({ crops: new ort.Tensor("float32", new Float32Array(3 * CFG.clf_size * CFG.clf_size), [1, 3, CFG.clf_size, CFG.clf_size]) });
+    const n = probe.probs.dims[1];
+    const classes = CLASS_SETS[n] || Array.from({ length: n }, (_, i) => `class ${i + 1}`);
+    models = { det, clf, cfg: { ...CFG, classes } };
+    ui.modelState.textContent = n === 7 ? "ready: species" : "ready: genus"; ui.modelState.classList.add("ok");
     setStatus("Model ready. Drop a plate photo.", 1);
   }
 
   async function chooseModels(files) {
     files = [...files];
     const det = files.find((f) => /detector/i.test(f.name)), clf = files.find((f) => /classifier/i.test(f.name));
-    if (!det || !clf) { setStatus("Choose both files at once: colonycatcher-detector.onnx and colonycatcher-classifier.onnx.", 0, true); return; }
+    if (!det || !clf) { setStatus("Choose two files at once: colonycatcher-detector.onnx and one colonycatcher-classifier file.", 0, true); return; }
     try {
       setStatus("Reading the model files…", 0.2);
       const detBytes = new Uint8Array(await det.arrayBuffer()), clfBytes = new Uint8Array(await clf.arrayBuffer());
