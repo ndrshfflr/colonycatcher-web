@@ -1,7 +1,7 @@
 # ColonyCatcher web
 
 A web page that counts fungal colonies on photos of agar plates and suggests a
-genus for each colony: **https://ndrshfflr.github.io/colonycather-web/**
+genus for each colony: **https://ndrshfflr.github.io/colonycatcher-web/**
 
 Everything runs in your browser with [ONNX Runtime Web](https://onnxruntime.ai)
 1.20.1 (MIT licence; `ort-wasm-simd-threaded.wasm` is its unmodified runtime).
