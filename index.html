@@ -37,18 +37,19 @@
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
 .wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 48px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-/* title centred; model chip on the right of the same row (below the title on narrow screens) */
+/* title centred; model chip in the top right (on narrow screens it sits above the title, still on the right) */
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 16px; margin-bottom: 20px; }
 header h1 { grid-column: 2; text-align: center; }
 header .modelbox { grid-column: 3; justify-self: end; }
-@media (max-width: 560px) { header { grid-template-columns: 1fr; } header h1, header .modelbox { grid-column: 1; justify-self: center; }
-  .modelpop { right: auto; left: 50%; transform: translateX(-50%); } }
+@media (max-width: 560px) { header { grid-template-columns: 1fr; gap: 4px; } header h1 { grid-column: 1; }
+  header .modelbox { grid-column: 1; grid-row: 1; justify-self: end; } }
 h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
 
-/* compact model picker, top right, once a model is loaded */
+/* compact model picker, top right; grey dot until a model is loaded */
 .modelbox { position: relative; }
 .modelchip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 0.88rem; }
 .modelchip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.modelchip.off .dot { background: var(--muted); }
 .modelpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(330px, calc(100vw - 32px)); box-sizing: border-box;
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.16);
   display: flex; flex-direction: column; gap: 10px; }
@@ -134,11 +135,11 @@ tr.sel td { background: var(--bg); }
 <div class="wrap">
   <header>
     <h1>ColonyCatcher</h1>
-    <div class="modelbox" id="modelBox" hidden>
-      <button type="button" class="modelchip" id="modelChip" aria-expanded="false" aria-controls="modelPop"><i class="dot" aria-hidden="true"></i><span id="modelChipText">Model</span></button>
+    <div class="modelbox" id="modelBox">
+      <button type="button" class="modelchip off" id="modelChip" aria-expanded="false" aria-controls="modelPop"><i class="dot" aria-hidden="true"></i><span id="modelChipText">Model: not loaded</span></button>
       <div class="modelpop" id="modelPop" role="dialog" aria-label="Model" hidden>
-        <div class="row"><span class="stepname">Model</span><span class="pill ok" id="modelPopState"></span></div>
-        <button type="button" id="changeModel">Choose other model files</button>
+        <div class="row"><span class="stepname">Model</span><span class="pill" id="modelPopState">not loaded</span></div>
+        <button type="button" id="changeModel">Choose model files</button>
         <p class="note">Pick <code>colonycatcher-detector.onnx</code> together with <code>colonycatcher-classifier.onnx</code> (genus) or <code>colonycatcher-classifier-species.onnx</code> (adds <i>A. fumigatus</i>). They stay in this browser.</p>
       </div>
     </div>
@@ -583,13 +584,15 @@ tr.sel td { background: var(--bg); }
   ui.drop.addEventListener("drop", (e) => { e.preventDefault(); ui.drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) run(f); });
   ui.pickModel.addEventListener("click", () => ui.modelFiles.click());
 
-  // Before a model is loaded step 1 shows in full; afterwards it folds into a chip in the top right.
+  // The chip in the top right is always there. Before a model is loaded step 1 also shows in full; afterwards it folds away.
   const M = { box: $("modelBox"), chip: $("modelChip"), text: $("modelChipText"), pop: $("modelPop"), state: $("modelPopState"), change: $("changeModel") };
   function updateModelUI() {
     const kind = models && models.cfg.classes.length === 7 ? "species" : "genus";
-    $("modelStep").hidden = !!models; M.box.hidden = !models;
+    $("modelStep").hidden = !!models;
     document.querySelectorAll(".stepnum").forEach((e) => { e.hidden = !!models; });
-    if (!models) { showModelPop(false); return; }
+    M.chip.classList.toggle("off", !models); M.state.classList.toggle("ok", !!models);
+    M.change.textContent = models ? "Choose other model files" : "Choose model files";
+    if (!models) { M.text.textContent = "Model: not loaded"; M.state.textContent = "not loaded"; M.chip.title = "No model loaded in this browser yet. Click to choose the model files."; return; }
     M.text.textContent = `Model: ${kind}`;
     M.state.textContent = `ready: ${kind}`;
     M.chip.title = kind === "species" ? "Species model loaded (adds Aspergillus fumigatus). Click to change." : "Genus model loaded. Click to change.";
