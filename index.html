@@ -17,6 +17,7 @@
   --warn-bg: #fff4d6;
   --warn-fg: #6b4a00;
   --err: #a3271b;
+  --agar: #e9dcc0; --agar-rim: #cfc2a6; --colony-a: #3c5a3a; --colony-b: #6f7f45; --colony-c: #f2efe6;
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -24,13 +25,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0a0e14; --panel: #121820; --fg: #e6eaf0; --muted: #9aa5b3; --line: #232c39;
-    --accent: #5cc0a3; --accent-fg: #0d1513; --warn-bg: #3a3014; --warn-fg: #f3d78a; --err: #ff8a7a;
+    --accent: #5cc0a3; --accent-fg: #0d1513; --warn-bg: #3a3014; --warn-fg: #f3d78a; --err: #ff8a7a; --agar: #b9a986; --agar-rim: #8f8266;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0a0e14; --panel: #121820; --fg: #e6eaf0; --muted: #9aa5b3; --line: #232c39;
-  --accent: #5cc0a3; --accent-fg: #0d1513; --warn-bg: #3a3014; --warn-fg: #f3d78a; --err: #ff8a7a;
+  --accent: #5cc0a3; --accent-fg: #0d1513; --warn-bg: #3a3014; --warn-fg: #f3d78a; --err: #ff8a7a; --agar: #b9a986; --agar-rim: #8f8266;
   color-scheme: dark;
 }
 [hidden] { display: none !important; }
@@ -182,6 +183,23 @@ label.check input { margin-top: 4px; accent-color: var(--accent); }
 .insp label.check { align-self: center; }
 tr.sel td { background: var(--bg); }
 .changed { color: var(--accent); font-weight: 500; }
+/* photo tips: open on the first visit, stays closed once closed (remembered in this browser) */
+details.tips { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+details.tips summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-weight: 500; }
+details.tips summary::-webkit-details-marker { display: none; }
+details.tips summary .cam { width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--accent); display: grid; place-items: center; flex: none; }
+details.tips summary .cam svg { width: 16px; height: 16px; }
+details.tips summary .hint { color: var(--muted); font-weight: 400; font-size: .88rem; }
+details.tips summary .chev { margin-left: auto; transition: transform .2s; color: var(--muted); }
+details.tips[open] summary .chev { transform: rotate(180deg); }
+details.tips summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.tipgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; padding: 4px 16px 16px; }
+.tip { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tip svg { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 8px; background: var(--bg); }
+.tip b { font-family: var(--font-display); font-weight: 500; }
+.tip span { font-size: .85rem; color: var(--muted); }
+.ok { stroke: var(--accent); } .bad { stroke: var(--err); }
+details.tips { margin-bottom: 20px; }
 </style>
 
 <div class="wrap">
@@ -196,6 +214,13 @@ tr.sel td { background: var(--bg); }
       </div>
     </div>
   </header>
+
+<details class="tips" id="tips" open><summary><span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>How to take a good plate photo<span class="hint">6 tips, 30 seconds</span><span class="chev" aria-hidden="true">▾</span></summary><div class="tipgrid"><div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="52" rx="44" ry="44" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="52" rx="40" ry="40" style="fill:var(--agar)"/><circle cx="66" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="68" r="4" style="fill:var(--colony-a)"/><path class="ok" d="M138 14l6 6 12-12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Straight above</b><span>Hold the phone flat over the plate. The model learned from top-down photos, and a tilt squashes colonies.</span></div>
+<div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="56" rx="46" ry="28" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="56" rx="42" ry="24" style="fill:var(--agar)"/><circle cx="66" cy="48" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="62" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="72" r="4" style="fill:var(--colony-a)"/><path class="bad" d="M140 8l14 14M154 8l-14 14" fill="none" stroke-width="3" stroke-linecap="round"/></svg><b>Not at an angle</b><span>A tilted plate shows as an oval, and colonies at the far edge look smaller.</span></div>
+<div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="34" y="8" width="92" height="84" rx="4" fill="none" style="stroke:var(--muted)" stroke-dasharray="4 3"/><ellipse cx="80" cy="50" rx="42" ry="42" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="50" rx="38" ry="38" style="fill:var(--agar)"/><circle cx="66" cy="42" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="56" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="66" r="4" style="fill:var(--colony-a)"/><path class="ok" d="M138 14l6 6 12-12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Fill the frame</b><span>Get close enough that the plate fills most of the photo, with the whole rim still in view.</span></div>
+<div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="52" rx="44" ry="44" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="52" rx="40" ry="40" style="fill:var(--agar)"/><circle cx="66" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="68" r="4" style="fill:var(--colony-a)"/><ellipse cx="66" cy="38" rx="16" ry="7" fill="#ffffff" opacity=".9" transform="rotate(-25 66 38)"/><path class="bad" d="M140 8l14 14M154 8l-14 14" fill="none" stroke-width="3" stroke-linecap="round"/></svg><b>Soft light, no glare</b><span>Use even room or daylight. Avoid the flash and bright lamp reflections on the lid; they hide small colonies.</span></div>
+<div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="20" y="6" width="120" height="88" rx="4" fill="#ffffff" opacity=".85"/><ellipse cx="80" cy="50" rx="40" ry="40" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="50" rx="36" ry="36" style="fill:var(--agar)"/><circle cx="66" cy="42" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="56" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="66" r="4" style="fill:var(--colony-a)"/><path class="ok" d="M138 14l6 6 12-12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Plain background</b><span>Put the plate on white paper or a plain bench, not on labels or patterned surfaces.</span></div>
+<div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><g style="filter:blur(2.2px)"><ellipse cx="80" cy="52" rx="44" ry="44" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="52" rx="40" ry="40" style="fill:var(--agar)"/><circle cx="66" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="68" r="4" style="fill:var(--colony-a)"/></g><path class="bad" d="M140 8l14 14M154 8l-14 14" fill="none" stroke-width="3" stroke-linecap="round"/></svg><b>Sharp and steady</b><span>Tap the agar to focus and hold still. A blurred photo merges neighbouring colonies.</span></div></div></details>
 
   <div class="grid">
     <section class="panel" aria-label="Photo and settings">
@@ -322,6 +347,12 @@ tr.sel td { background: var(--bg); }
     "Aspergillus fumigatus": "#009e73", "Aspergillus (other)": "#4d7a6b",
     "sterile mycelium": "#cc79a7", "yeast": "#56b4e9", "other": "#d55e00", "uncertain": "#8a8f8d" };
   const $ = (id) => document.getElementById(id);
+  (() => { // tips strip: open until the viewer closes it once
+    const t = $("tips"); let closed = false;
+    try { closed = localStorage.getItem("cc-tips-closed") === "1"; } catch (e) {}
+    if (closed) t.open = false;
+    t.addEventListener("toggle", () => { try { localStorage.setItem("cc-tips-closed", t.open ? "0" : "1"); } catch (e) {} });
+  })();
   const ui = { drop: $("drop"), file: $("file"), pickModel: $("pickModel"), modelFiles: $("modelFiles"), modelState: $("modelState"), score: $("score"), abstain: $("abstain"), litres: $("litres"),
     status: $("status"), bar: $("bar"), empty: $("empty"), summary: $("summary"), warn: $("warn"),
     rows: $("rows"), tableWrap: $("tableWrap") };
