@@ -40,6 +40,14 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-body); f
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 20px; }
 h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
 header p { margin: 0; color: var(--muted); max-width: 62ch; }
+/* compact model picker, top right, once a model is loaded */
+.modelbox { position: relative; margin-left: auto; align-self: center; }
+.modelchip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 0.88rem; }
+.modelchip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.modelpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(330px, calc(100vw - 32px)); box-sizing: border-box;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.16);
+  display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 820px) { header p { order: 2; flex-basis: 100%; } }
 .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -123,18 +131,26 @@ tr.sel td { background: var(--bg); }
   <header>
     <h1>ColonyCatcher</h1>
     <p>Counts fungal colonies on a V8 agar plate photo and suggests a genus for each, or <i>Aspergillus fumigatus</i> with the species model. Everything runs in this browser tab, so the photo is never uploaded.</p>
+    <div class="modelbox" id="modelBox" hidden>
+      <button type="button" class="modelchip" id="modelChip" aria-expanded="false" aria-controls="modelPop"><i class="dot" aria-hidden="true"></i><span id="modelChipText">Model</span></button>
+      <div class="modelpop" id="modelPop" role="dialog" aria-label="Model" hidden>
+        <div class="row"><span class="stepname">Model</span><span class="pill ok" id="modelPopState"></span></div>
+        <button type="button" id="changeModel">Choose other model files</button>
+        <p class="note">Pick <code>colonycatcher-detector.onnx</code> together with <code>colonycatcher-classifier.onnx</code> (genus) or <code>colonycatcher-classifier-species.onnx</code> (adds <i>A. fumigatus</i>). They stay in this browser.</p>
+      </div>
+    </div>
   </header>
 
   <div class="grid">
     <section class="panel" aria-label="Photo and settings">
-      <div class="step">
+      <div class="step" id="modelStep">
         <div class="row"><span class="stepname">1. Model</span><span class="pill" id="modelState">not loaded</span></div>
         <button id="pickModel" type="button" class="primary">Choose the two model files</button>
         <input type="file" id="modelFiles" accept=".onnx" multiple hidden>
         <p class="note">Select <code>colonycatcher-detector.onnx</code> and one classifier: <code>colonycatcher-classifier.onnx</code> (genus) or <code>colonycatcher-classifier-species.onnx</code> (adds <i>A. fumigatus</i>). They are read by this browser only, and remembered here for next time.</p>
       </div>
       <div class="step">
-        <span class="stepname">2. Plate photo</span>
+        <span class="stepname"><span class="stepnum">2. </span>Plate photo</span>
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a plate photo">
           <strong>Drop a plate photo here</strong>
           <span>or click to choose a JPG or PNG. Photograph the plate from straight above.</span>
@@ -150,7 +166,7 @@ tr.sel td { background: var(--bg); }
         <input type="number" id="litres" min="1" step="1" value="200"></label>
 
       <div class="step" id="corrStep">
-        <span class="stepname">3. Correct (optional)</span>
+        <span class="stepname"><span class="stepnum">3. </span>Correct (optional)</span>
         <button id="edStart" type="button" class="primary" hidden>Correct this plate</button>
         <div id="edPlate" class="step" hidden>
           <label for="edSite">Building or site code
@@ -285,6 +301,7 @@ tr.sel td { background: var(--bg); }
     const classes = CLASS_SETS[n] || Array.from({ length: n }, (_, i) => `class ${i + 1}`);
     models = { det, clf, cfg: { ...CFG, classes } };
     ui.modelState.textContent = n === 7 ? "ready: species" : "ready: genus"; ui.modelState.classList.add("ok");
+    updateModelUI();
     setStatus("Model ready. Drop a plate photo.", 1);
   }
 
@@ -298,7 +315,7 @@ tr.sel td { background: var(--bg); }
       await startModels(detBytes, clfBytes);
       await idbPut("detector", detBytes); await idbPut("classifier", clfBytes);
     } catch (e) {
-      console.error(e); models = null;
+      console.error(e); // a model that was already working stays loaded
       setStatus("Could not start the model: " + (e && e.message ? e.message : e) + ".", 0, true);
     }
   }
@@ -562,6 +579,23 @@ tr.sel td { background: var(--bg); }
   ui.drop.addEventListener("dragleave", () => ui.drop.classList.remove("over"));
   ui.drop.addEventListener("drop", (e) => { e.preventDefault(); ui.drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) run(f); });
   ui.pickModel.addEventListener("click", () => ui.modelFiles.click());
+
+  // Before a model is loaded step 1 shows in full; afterwards it folds into a chip in the top right.
+  const M = { box: $("modelBox"), chip: $("modelChip"), text: $("modelChipText"), pop: $("modelPop"), state: $("modelPopState"), change: $("changeModel") };
+  function updateModelUI() {
+    const kind = models && models.cfg.classes.length === 7 ? "species" : "genus";
+    $("modelStep").hidden = !!models; M.box.hidden = !models;
+    document.querySelectorAll(".stepnum").forEach((e) => { e.hidden = !!models; });
+    if (!models) { showModelPop(false); return; }
+    M.text.textContent = `Model: ${kind}`;
+    M.state.textContent = `ready: ${kind}`;
+    M.chip.title = kind === "species" ? "Species model loaded (adds Aspergillus fumigatus). Click to change." : "Genus model loaded. Click to change.";
+  }
+  function showModelPop(open) { M.pop.hidden = !open; M.chip.setAttribute("aria-expanded", open); }
+  M.chip.addEventListener("click", () => showModelPop(M.pop.hidden));
+  M.change.addEventListener("click", () => { showModelPop(false); ui.modelFiles.click(); });
+  document.addEventListener("pointerdown", (e) => { if (!M.pop.hidden && !M.box.contains(e.target)) showModelPop(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !M.pop.hidden) { showModelPop(false); M.chip.focus(); } });
   ui.modelFiles.addEventListener("change", () => { if (ui.modelFiles.files.length) chooseModels(ui.modelFiles.files); ui.modelFiles.value = ""; });
   restoreModels();
   for (const [inp, out] of [[ui.score, "scoreOut"], [ui.abstain, "abstainOut"]]) {
