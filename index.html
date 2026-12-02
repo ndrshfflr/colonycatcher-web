@@ -37,11 +37,16 @@
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
 .wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 48px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 20px; }
+/* title centred; model chip on the right of the same row (below the title on narrow screens) */
+header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 16px; margin-bottom: 20px; }
+header h1 { grid-column: 2; text-align: center; }
+header .modelbox { grid-column: 3; justify-self: end; }
+@media (max-width: 560px) { header { grid-template-columns: 1fr; } header h1, header .modelbox { grid-column: 1; justify-self: center; }
+  .modelpop { right: auto; left: 50%; transform: translateX(-50%); } }
 h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
-@media (max-width: 480px) { h1 { font-size: 1.5rem; } .modelchip { padding: 5px 10px; } }
+
 /* compact model picker, top right, once a model is loaded */
-.modelbox { position: relative; margin-left: auto; align-self: center; }
+.modelbox { position: relative; }
 .modelchip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 0.88rem; }
 .modelchip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .modelpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(330px, calc(100vw - 32px)); box-sizing: border-box;
