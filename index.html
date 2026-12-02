@@ -210,13 +210,14 @@ details.tips summary .hint { color: var(--muted); font-weight: 400; font-size: .
 details.tips summary .chev { margin-left: auto; transition: transform .2s; color: var(--muted); }
 details.tips[open] summary .chev { transform: rotate(180deg); }
 details.tips summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
-.tipgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; padding: 4px 16px 16px; }
+.tipgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 4px 16px 16px; }
 .tip { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tip svg { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 8px; background: var(--bg); }
 .tip b { font-family: var(--font-display); font-weight: 500; }
 .tip span { font-size: .85rem; color: var(--muted); }
 .ok { stroke: var(--accent); } .bad { stroke: var(--err); }
-details.tips { margin-bottom: 20px; }
+details.tips { margin: 0 auto 20px; width: fit-content; max-width: 100%; }
+details.tips[open] { width: auto; }
 </style>
 
 <div class="wrap">
@@ -232,10 +233,11 @@ details.tips { margin-bottom: 20px; }
     </div>
   </header>
 
-<details class="tips" id="tips" open><summary><span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>How to take a good plate photo<span class="hint">6 tips, 30 seconds</span><span class="chev" aria-hidden="true">▾</span></summary><div class="tipgrid"><div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="52" rx="44" ry="44" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="52" rx="40" ry="40" style="fill:var(--agar)"/><circle cx="66" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="68" r="4" style="fill:var(--colony-a)"/><path class="ok" d="M138 14l6 6 12-12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Straight above</b><span>Hold the phone flat over the plate. The model learned from top-down photos, and a tilt squashes colonies.</span></div>
+<details class="tips" id="tips" open><summary><span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>How to take a good plate photo<span class="hint">7 tips, 30 seconds</span><span class="chev" aria-hidden="true">▾</span></summary><div class="tipgrid"><div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="52" rx="44" ry="44" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="52" rx="40" ry="40" style="fill:var(--agar)"/><circle cx="66" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="68" r="4" style="fill:var(--colony-a)"/><path class="ok" d="M138 14l6 6 12-12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Straight above</b><span>Hold the phone flat over the plate. The model learned from top-down photos, and a tilt squashes colonies.</span></div>
 <div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="56" rx="46" ry="28" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="56" rx="42" ry="24" style="fill:var(--agar)"/><circle cx="66" cy="48" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="62" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="72" r="4" style="fill:var(--colony-a)"/><path class="bad" d="M140 8l14 14M154 8l-14 14" fill="none" stroke-width="3" stroke-linecap="round"/></svg><b>Not at an angle</b><span>A tilted plate shows as an oval, and colonies at the far edge look smaller.</span></div>
 <div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="34" y="8" width="92" height="84" rx="4" fill="none" style="stroke:var(--muted)" stroke-dasharray="4 3"/><ellipse cx="80" cy="50" rx="42" ry="42" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="50" rx="38" ry="38" style="fill:var(--agar)"/><circle cx="66" cy="42" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="56" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="66" r="4" style="fill:var(--colony-a)"/><path class="ok" d="M138 14l6 6 12-12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Fill the frame</b><span>Get close enough that the plate fills most of the photo, with the whole rim still in view.</span></div>
-<div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="52" rx="44" ry="44" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="52" rx="40" ry="40" style="fill:var(--agar)"/><circle cx="66" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="68" r="4" style="fill:var(--colony-a)"/><ellipse cx="66" cy="38" rx="16" ry="7" fill="#ffffff" opacity=".9" transform="rotate(-25 66 38)"/><path class="bad" d="M140 8l14 14M154 8l-14 14" fill="none" stroke-width="3" stroke-linecap="round"/></svg><b>Soft light, no glare</b><span>Use even room or daylight. Avoid the flash and bright lamp reflections on the lid; they hide small colonies.</span></div>
+<div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="62" cy="52" rx="40" ry="40" style="fill:var(--agar-rim)"/><ellipse cx="62" cy="52" rx="36" ry="36" style="fill:var(--agar)"/><circle cx="50" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="76" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="62" cy="68" r="4" style="fill:var(--colony-a)"/><circle cx="126" cy="62" r="24" fill="none" style="stroke:var(--muted)" stroke-width="2.5"/><circle cx="118" cy="56" r="1.6" style="fill:var(--muted)"/><circle cx="130" cy="66" r="1.3" style="fill:var(--muted)"/><circle cx="124" cy="72" r="1.1" style="fill:var(--muted)"/><circle cx="134" cy="55" r="1.2" style="fill:var(--muted)"/><path class="ok" d="M138 14l6 6 12-12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Lid off</b><span>Take the lid off for the photo, so condensation and reflections don’t hide colonies. Follow your lab’s routine for open plates, and put the lid back straight after.</span></div>
+<div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="52" rx="44" ry="44" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="52" rx="40" ry="40" style="fill:var(--agar)"/><circle cx="66" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="68" r="4" style="fill:var(--colony-a)"/><ellipse cx="66" cy="38" rx="16" ry="7" fill="#ffffff" opacity=".9" transform="rotate(-25 66 38)"/><path class="bad" d="M140 8l14 14M154 8l-14 14" fill="none" stroke-width="3" stroke-linecap="round"/></svg><b>Soft light, no glare</b><span>Use even room or daylight. Avoid the flash and bright lamp reflections; they hide small colonies.</span></div>
 <div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="20" y="6" width="120" height="88" rx="4" fill="#ffffff" opacity=".85"/><ellipse cx="80" cy="50" rx="40" ry="40" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="50" rx="36" ry="36" style="fill:var(--agar)"/><circle cx="66" cy="42" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="56" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="66" r="4" style="fill:var(--colony-a)"/><path class="ok" d="M138 14l6 6 12-12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Plain background</b><span>Put the plate on white paper or a plain bench, not on labels or patterned surfaces.</span></div>
 <div class="tip"><svg viewBox="0 0 160 100" aria-hidden="true"><g style="filter:blur(2.2px)"><ellipse cx="80" cy="52" rx="44" ry="44" style="fill:var(--agar-rim)"/><ellipse cx="80" cy="52" rx="40" ry="40" style="fill:var(--agar)"/><circle cx="66" cy="44" r="6" style="fill:var(--colony-a)"/><circle cx="96" cy="58" r="8" style="fill:var(--colony-b)"/><circle cx="82" cy="68" r="4" style="fill:var(--colony-a)"/></g><path class="bad" d="M140 8l14 14M154 8l-14 14" fill="none" stroke-width="3" stroke-linecap="round"/></svg><b>Sharp and steady</b><span>Tap the agar to focus and hold still. A blurred photo merges neighbouring colonies.</span></div></div></details>
 
@@ -261,7 +263,7 @@ details.tips { margin-bottom: 20px; }
         <input type="range" id="score" min="0.1" max="0.9" step="0.05" value="0.3"></label>
       <label for="abstain"><span class="row"><span>Confidence needed</span><output id="abstainOut">0.60</output></span>
         <input type="range" id="abstain" min="0.3" max="0.95" step="0.05" value="0.6"></label>
-      <label for="litres">Litres of air sampled (for CFU/m³)
+      <label for="litres" hidden><!-- CFU/m³ not needed for now (user, 2026-12-02) -->Litres of air sampled (for CFU/m³)
         <input type="number" id="litres" min="1" step="1" value="200"></label>
 
       <div class="step" id="corrStep">
@@ -371,7 +373,23 @@ details.tips { margin-bottom: 20px; }
     const t = $("tips"); let closed = false;
     try { closed = localStorage.getItem("cc-tips-closed") === "1"; } catch (e) {}
     if (closed) t.open = false;
-    t.addEventListener("toggle", () => { try { localStorage.setItem("cc-tips-closed", t.open ? "0" : "1"); } catch (e) {} });
+    // open and close with a short size animation instead of a jump
+    const sum = t.querySelector("summary"), grid = t.querySelector(".tipgrid");
+    let anim = null;
+    sum.addEventListener("click", (e) => {
+      e.preventDefault();
+      const opening = !t.open;
+      try { localStorage.setItem("cc-tips-closed", opening ? "0" : "1"); } catch (err) {}
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || !t.animate) { t.open = opening; return; }
+      if (anim) { anim.cancel(); anim = null; }
+      const from = t.getBoundingClientRect();
+      t.open = !t.open; const to = t.getBoundingClientRect(); t.open = true; // measure the end size, then animate from the open state
+      t.style.overflow = "hidden";
+      anim = t.animate([{ width: from.width + "px", height: from.height + "px" }, { width: to.width + "px", height: to.height + "px" }],
+        { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
+      if (grid) grid.animate([{ opacity: opening ? 0 : 1 }, { opacity: opening ? 1 : 0 }], { duration: opening ? 320 : 180, easing: "ease" });
+      anim.onfinish = () => { t.open = opening; t.style.overflow = ""; anim = null; };
+    });
   })();
   const ui = { drop: $("drop"), file: $("file"), pickModel: $("pickModel"), modelFiles: $("modelFiles"), modelState: $("modelState"), score: $("score"), abstain: $("abstain"), litres: $("litres"),
     status: $("status"), bar: $("bar"), empty: $("empty"), summary: $("summary"), warn: $("warn"),
@@ -686,7 +704,7 @@ details.tips { margin-bottom: 20px; }
     ui.tableWrap.hidden = !colonies.length;
   }
 
-  // Chips above the photo: total, CFU/m³ and one per name. labels: one name per colony.
+  // Chips above the photo: total and one per name. labels: one name per colony.
   function showSummary(labels, classes, unknownName) {
     const counts = {}; labels.forEach((k) => { counts[k] = (counts[k] || 0) + 1; });
     const litres = +ui.litres.value, cfu = litres > 0 ? Math.round(labels.length * 1000 / litres) : null;
@@ -697,7 +715,7 @@ details.tips { margin-bottom: 20px; }
       el.append(label + " "); const b = document.createElement("b"); b.textContent = value; el.append(b); ui.summary.append(el);
     };
     chip("Colonies", labels.length, null, "total");
-    if (cfu != null) chip("CFU/m³ (uncorrected)", cfu, null, "total");
+    // CFU/m³ chip left out for now (user, 2026-12-02)
     [...classes, unknownName].forEach((k) => { if (counts[k]) chip(k, counts[k], COLOURS[k] || COLOURS.uncertain); });
   }
 
