@@ -75,7 +75,7 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; marg
   .listpane { position: sticky; top: 12px; }
   .listpane .tablewrap { max-height: 78vh; overflow: auto; }
   /* narrow pane: detection score, runner-up and microscopy move into the row's hover text */
-  #tableWrap th:nth-child(n+4), #tableWrap td:nth-child(n+4), #edTableWrap th:nth-child(5), #edTableWrap td:nth-child(5) { display: none; }
+  #tableWrap :is(th, td):is(:nth-child(4), :nth-child(5)), #edTableWrap th:nth-child(5), #edTableWrap td:nth-child(5) { display: none; }
   .listpane th, .listpane td { padding: 6px 8px; }
 }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -152,6 +152,12 @@ label.check input { margin-top: 4px; accent-color: var(--accent); }
 .pp-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; background: var(--panel); border: 1px solid var(--line);
   border-radius: 999px; padding: 6px 14px; font-size: .85rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.16);
   display: flex; gap: 8px; align-items: center; max-width: calc(100% - 24px); transition: opacity .6s; pointer-events: none; }
+/* hover card on a colony box: the model's suggestion and runner-up, plus Mouldbuster's best match once microscopy is filled in */
+.boxtip { position: absolute; z-index: 6; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 10px; font-size: .82rem; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.18); max-width: 260px; }
+.boxtip b { font-family: var(--font-display); font-weight: 500; }
+.boxtip .m { color: var(--muted); }
+.boxtip .d { font-family: var(--font-data); font-size: .78rem; }
 .pp-toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 .pp-toast span { overflow: hidden; text-overflow: ellipsis; }
 .pp-toast.fade { opacity: 0; }
@@ -179,6 +185,8 @@ label.check input { margin-top: 4px; accent-color: var(--accent); }
 .fgrp .lbl { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; vertical-align: middle; transition: max-width .2s ease, opacity .15s ease, margin .2s ease; }
 .fgrp button:hover .lbl, .fgrp button:focus-visible .lbl { max-width: 16em; opacity: 1; margin-left: 6px; }
 @media (hover: none) { .fgrp button:hover .lbl { max-width: 0; opacity: 0; margin-left: 0; } }
+/* save buttons always show their name */
+.fgrp button.full .lbl, .fgrp button.full:hover .lbl { max-width: 16em; opacity: 1; margin-left: 6px; }
 /* zoom folds into a magnifier; it opens on hover, or on a tap/keyboard focus */
 .zoombar .zfold { display: inline-flex; align-items: center; gap: 4px; max-width: 0; opacity: 0; overflow: hidden; transition: max-width .2s ease, opacity .15s ease; }
 .zoombar:hover .zfold, .zoombar:focus-within .zfold { max-width: 20em; opacity: 1; }
@@ -223,6 +231,69 @@ details.tips summary:focus-visible { outline: 2px solid var(--accent); outline-o
 .ok { stroke: var(--accent); } .bad { stroke: var(--err); }
 details.tips { margin: 0 auto 20px; width: fit-content; max-width: 100%; }
 details.tips[open] { width: auto; }
+/* Go deeper: Mouldbuster's microscopy questions for one colony, shown in place of the colony list */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+th:has(> .sr) { position: relative; } /* keeps the hidden heading inside the scrolling table */
+td.dpcell { width: 1%; padding-left: 0; text-align: right; }
+.dpbtn { padding: 3px 6px; display: inline-grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.dpbtn svg, .dpicon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dpicon { width: 14px; height: 14px; vertical-align: -2px; }
+.dpbtn:hover, .dpbtn:focus-visible { border-color: var(--accent); color: var(--accent); }
+#selDeep { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+.listpane.deep > h2, .listpane.deep > .tablewrap { display: none; }
+.deeper { background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
+.dphead { display: flex; align-items: center; gap: 8px; padding: 12px 14px 0; }
+.listpane .dphead h2 { display: block; margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 1.05rem; flex: 1; }
+.dptag { font-size: .72rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.dpclose { padding: 2px 9px; font-size: 1.15rem; line-height: 1.2; }
+.dpbody { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.dpfrom { margin: 0; font-size: .85rem; color: var(--muted); }
+.dpfrom b { color: var(--fg); font-weight: 500; }
+.dpq { display: flex; flex-direction: column; gap: 4px; font-size: .88rem; color: var(--muted); }
+.dpseg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.dpseg button { flex: 1; min-width: 0; border: 0; border-radius: 0; border-right: 1px solid var(--line); padding: 5px 6px; font-size: .85rem; background: var(--bg); color: var(--muted); }
+.dpseg button:last-child { border-right: 0; }
+.dpseg button:hover { color: var(--fg); }
+.dpseg button[aria-pressed=true] { background: var(--accent); color: var(--accent-fg); }
+.dpauto { margin-left: 6px; font-size: .68rem; padding: 0 6px; border-radius: 999px; vertical-align: 1px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--accent); white-space: nowrap; }
+.dptabs { display: flex; flex-wrap: wrap; gap: 0 2px; border-bottom: 1px solid var(--line); margin-top: 4px; }
+.dptab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); padding: 6px 7px; font-size: .85rem; white-space: nowrap; }
+.dptab:hover { color: var(--fg); }
+.dptab[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+.dptab .cnt { font-family: var(--font-data); font-size: .68rem; margin-left: 4px; }
+.dppanel { display: flex; flex-direction: column; gap: 10px; }
+#deeper select.set, #deeper input.set { border-color: var(--accent); }
+.dprange { display: flex; align-items: center; gap: 6px; }
+.dpchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.dpchip { padding: 3px 10px; border-radius: 999px; font-size: .82rem; font-weight: 400; background: var(--bg); color: var(--muted); }
+.dpchip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.dpnote { margin: 0; font-size: .8rem; color: var(--muted); }
+.dplink { padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; font-size: inherit; font-weight: 500; }
+.dpfoot { border-top: 1px solid var(--line); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 7px; }
+.dpfoot h3 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: .95rem; }
+.dpres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.dphit { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: baseline; text-align: left; padding: 6px 10px; font-weight: 400; background: var(--bg); }
+.dphit[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.dphit .nm { font-family: var(--font-display); font-weight: 500; }
+.dphit .pct { font-family: var(--font-data); font-size: .85rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.dphit .dpbar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.dphit .dpbar i { display: block; height: 100%; background: var(--accent); }
+.dphit .why { grid-column: 1 / -1; font-size: .78rem; color: var(--muted); }
+.dphit .why .no { color: var(--err); }
+.dpempty { font-size: .88rem; color: var(--muted); }
+.dpnext { font-size: .85rem; border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; display: flex; flex-direction: column; gap: 6px; }
+.dpnext .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dpnext .opts button { padding: 4px 9px; font-size: .82rem; text-align: left; }
+.dpnext .opts button span { display: block; font-size: .74rem; color: var(--muted); font-weight: 400; }
+.dpuse { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.dpuse label.check { font-size: .88rem; }
+@media (min-width: 1200px) {
+  .grid:has(.listpane.deep) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 400px); }
+  .listpane.deep { max-height: calc(100vh - 24px); }
+  .listpane.deep .deeper { flex: 1 1 auto; }
+  .dpbody { overflow: auto; overscroll-behavior: contain; }
+}
 </style>
 
 <div class="wrap">
@@ -302,6 +373,7 @@ details.tips[open] { width: auto; }
           <label for="selTaxon">Species or genus as written (optional)
             <input type="text" id="selTaxon" list="taxa" autocomplete="off" placeholder="e.g. Alternaria"></label>
           <label class="check"><input type="checkbox" id="selMic"> Confirmed by microscopy</label>
+          <button id="selDeep" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" class="dpicon"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>Go deeper</button>
           <button id="selDel" type="button">Delete box</button>
         </div>
         <p class="note" id="edHint">Click a box to rename it. Drag inside a box to move it, or drag a corner to resize it. Use Add box to draw a colony the model missed. Drag empty photo, or hold Space and drag, to move around. Keys: number keys set the name, U for unknown, F zooms to the selected colony, Delete removes, A toggles Add box, Ctrl+Z undoes.</p>
@@ -314,7 +386,7 @@ details.tips[open] { width: auto; }
           <div class="fgrp" id="resultActions" role="group" aria-label="Plate actions" hidden>
             <button id="edOpen" type="button" title="Open saved corrections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span class="lbl">Open saved corrections</span></button>
             <button id="edStart" type="button" title="Correct this plate" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="lbl">Correct this plate</span></button>
-            <button id="saveImg" type="button" title="Save marked-up photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save marked-up photo</span></button>
+            <button id="saveImg" type="button" title="Save marked-up photo" class="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save marked-up photo</span></button>
           </div>
           <div class="fgrp" id="editActions" role="group" aria-label="Correcting" hidden>
             <div class="seg" role="group" aria-label="Tool">
@@ -322,7 +394,7 @@ details.tips[open] { width: auto; }
               <button id="edAdd" type="button" title="Add box" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Add box</span></button>
             </div>
             <button id="edUndo" type="button" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span class="lbl">Undo</span></button>
-            <button id="edSave" type="button" title="Save corrections" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save corrections</span></button>
+            <button id="edSave" type="button" title="Save corrections" class="primary full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save corrections</span></button>
             <button id="edStop" type="button" title="Stop correcting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="lbl">Stop correcting</span></button>
           </div>
         <div class="zoombar" id="zoombar" role="group" aria-label="Zoom">
@@ -343,21 +415,43 @@ details.tips[open] { width: auto; }
             <button type="button" id="ppRetry" hidden>Choose another photo</button>
           </div>
         </div>
+        <div class="boxtip" id="boxTip" role="tooltip" hidden></div>
         <div class="pp-toast" id="ppToast" role="status" hidden><i class="dot" aria-hidden="true"></i><span id="ppToastText"></span></div>
       </div>
       <p class="note" id="zoomNote" hidden>Zoom with Ctrl+scroll (⌘+scroll on a Mac), a pinch, or + and −; drag to move around; 0 fits the whole plate. Click a row in the colony list to zoom to that colony.</p>
     </section>
     <aside class="listpane" id="listPane" aria-label="Colony list">
-      <h2>Colonies <span>click a row to zoom</span></h2>
+      <section class="deeper" id="deeper" aria-labelledby="dpTitle" hidden>
+        <div class="dphead"><h2 id="dpTitle">Go deeper · colony <span id="dpN"></span></h2><span class="dptag">Mouldbuster</span>
+          <button type="button" class="dpclose" id="dpClose" title="Back to the colony list" aria-label="Back to the colony list">&times;</button></div>
+        <div class="dpbody">
+          <p class="dpfrom" id="dpFrom"></p>
+          <div id="dpSort"></div>
+          <div class="dptabs" role="tablist" aria-label="Microscopy features" id="dpTabs"></div>
+          <div id="dpPanels"></div>
+          <p class="dpnote">Leave anything you haven't checked as "Not looked for". It never counts against a match.</p>
+          <p class="dpnote">Full descriptions, photos and sources are in <a href="https://me.alkemisten.dk/mouldbuster/" target="_blank" rel="noopener">Mouldbuster</a>. A decision aid; it never rules out a health-relevant species.</p>
+        </div>
+        <div class="dpfoot">
+          <h3>Best matches</h3>
+          <p class="dpnote" id="dpNote" hidden></p>
+          <ol class="dpres" id="dpRes" aria-live="polite"></ol>
+          <div class="dpnext" id="dpNext" hidden></div>
+          <p class="dpnote" id="dpCall" hidden></p>
+          <div class="dpuse"><button type="button" class="primary" id="dpUse" disabled>Use</button>
+            <label class="check"><input type="checkbox" id="dpMic"> Confirmed by microscopy</label></div>
+        </div>
+      </section>
+      <h2>Colonies <span>click a row to zoom, <svg viewBox="0 0 24 24" aria-hidden="true" class="dpicon"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg> to go deeper</span></h2>
       <div class="tablewrap" id="tableWrap" hidden>
         <table>
-          <thead><tr><th scope="col">#</th><th scope="col">Suggestion</th><th scope="col">Confidence</th><th scope="col">Detection score</th><th scope="col">Runner-up</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Suggestion</th><th scope="col">Confidence</th><th scope="col">Detection score</th><th scope="col">Runner-up</th><th scope="col"><span class="sr">Go deeper</span></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
       <div class="tablewrap" id="edTableWrap" hidden>
         <table>
-          <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Model said</th><th scope="col">Changes</th><th scope="col">Microscopy</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Model said</th><th scope="col">Changes</th><th scope="col">Microscopy</th><th scope="col"><span class="sr">Go deeper</span></th></tr></thead>
           <tbody id="edRows"></tbody>
         </table>
       </div>
@@ -367,6 +461,7 @@ details.tips[open] { width: auto; }
     <p class="about">ColonyCatcher counts the colonies on a photo of an agar plate and suggests which fungus each one is. The current models know the most common indoor genera (<i>Penicillium</i>, <i>Cladosporium</i>, <i>Aspergillus</i>, sterile mycelium and yeasts) and can pick out <i>A. fumigatus</i>; more indoor fungi will be added as the models grow. In testing, counts were on average within about 3 colonies of a manual count, and confident suggestions were right about three times in four. Very crowded plates tend to be undercounted. Suggestions are a decision aid; confirm by microscopy.</p></footer>
 </div>
 
+<script id="mb-data">window.MB_DATA = {"version":"2026-12-02","features":[{"id":"form","tab":"start","label":"Growth form","kind":"seg","w":4,"opts":[["fil","Filamentous"],["yeast","Yeast-like"]]},{"id":"sept","tab":"start","label":"Hyphae","kind":"seg","w":4,"opts":[["sept","Septate"],["coeno","Few or no septa"]]},{"id":"pig","tab":"start","label":"Hyphae and spores","kind":"seg","w":3,"opts":[["pale","Pale"],["dark","Dark (brown–black)"]]},{"id":"spores","tab":"start","label":"Spores seen","kind":"seg","w":0,"opts":[["yes","Yes"],["no","No, sterile"]]},{"id":"colColour","tab":"colony","label":"Front colour","kind":"select","w":1.5,"opts":[["white","White"],["cream","Cream"],["blue-green","Blue-green"],["grey-green","Grey-green"],["green","Green"],["yellow-green","Yellow-green"],["yellow-brown","Yellow-brown, olive-buff"],["pink","Pink to lilac"],["brown","Brown"],["olive-black","Olive to olive-black"],["black","Black"],["variable","Variable, mixed"]]},{"id":"colReverse","tab":"colony","label":"Reverse","kind":"select","w":1,"opts":[["pale","Pale, uncoloured"],["yellow","Yellow"],["orange-red","Orange to red"],["red-brown","Red-brown"],["dark","Dark, olive to black"]]},{"id":"texture","tab":"colony","label":"Texture","kind":"select","w":1,"opts":[["velvety","Velvety"],["powdery","Powdery"],["floccose","Cottony, floccose"],["granular","Granular"],["moist","Moist, slimy"]]},{"id":"growth","tab":"colony","label":"Growth rate (7 days, 25 °C)","kind":"select","w":1.5,"opts":[["slow","Slow, under about 30 mm"],["moderate","Moderate"],["fast","Fast, over about 45 mm"]]},{"id":"t37","tab":"growth","label":"Grows at 37 °C","kind":"select","w":2,"opts":[["yes","Yes"],["no","No"]]},{"id":"xero","tab":"growth","label":"Grows on dry media (DG18)","kind":"select","w":2,"opts":[["yes","Yes, prefers them"],["no","No"]]},{"id":"substrate","tab":"growth","label":"Found on","kind":"chips","w":1.5,"opts":[["wallpaper","Wallpaper, paint"],["wood","Wood"],["gypsum","Gypsum board"],["paper","Paper, cardboard"],["hvac","Ventilation, dust"],["grout","Grout, sealant"],["food","Food residue"]]},{"id":"sporeForm","tab":"sporeform","label":"How the spores form","kind":"select","w":3,"opts":[["phialides","Phialides: flask cells, spores in chains or heads"],["annellides","Annellides: ringed tips that lengthen, chains"],["pores","Through pores: dark, walled spores"],["chains-scars","Branched chains with dark scars"],["arthro","Hyphae breaking into segments"],["single","Single spores budding from hyphae"],["fruiting","Inside fruiting bodies"]]},{"id":"phialShape","tab":"sporeform","label":"Phialide shape","kind":"select","w":2,"opts":[["flask","Flask-shaped, short neck"],["long-neck","Cylindrical, long bent neck"],["awl","Long, thin, awl-shaped"]]},{"id":"cpType","tab":"conidiophore","label":"Overall shape","kind":"select","w":3,"opts":[["penicillate","Branched brush (penicillate)"],["vesicle","Swollen vesicle at the tip"],["branched-chains","Tree-like branched chains"],["solitary","Single phialides on the hyphae"],["cushion","Cushions (sporodochia)"],["simple","Simple, unbranched"],["none","No conidiophores"]]},{"id":"branching","tab":"conidiophore","label":"Branching (brush-like)","kind":"select","w":2,"opts":[["mono","Monoverticillate"],["bi","Biverticillate"],["ter","Terverticillate"],["irregular","Irregular, divergent"]]},{"id":"seriation","tab":"conidiophore","label":"On the vesicle","kind":"select","w":2,"opts":[["uni","Phialides only (uniseriate)"],["bi","Metulae and phialides (biseriate)"]]},{"id":"vesicleShape","tab":"conidiophore","label":"Vesicle shape","kind":"select","w":2.5,"opts":[["globose","Globose, large"],["flask","Flask- or club-shaped"],["small","Small, variable"]]},{"id":"stipeWall","tab":"conidiophore","label":"Stipe wall","kind":"select","w":1.5,"opts":[["smooth","Smooth"],["rough","Rough"]]},{"id":"cShape","tab":"conidia","label":"Shape","kind":"select","w":2,"opts":[["globose","Globose"],["subglobose","Subglobose"],["ellipsoidal","Ellipsoidal"],["cylindrical","Cylindrical"],["lemon","Lemon-shaped"],["club","Club-shaped, beaked"],["canoe","Canoe-shaped, curved"]]},{"id":"cWall","tab":"conidia","label":"Wall","kind":"select","w":2,"opts":[["smooth","Smooth"],["finely-rough","Finely rough"],["spiny","Spiny (echinulate)"],["warted","Warted"]]},{"id":"cLen","tab":"conidia","label":"Length, µm","kind":"range","w":3},{"id":"cWid","tab":"conidia","label":"Width, µm","kind":"range","w":3},{"id":"cSepta","tab":"conidia","label":"Septa","kind":"select","w":2.5,"opts":[["none","None"],["transverse","Cross walls only"],["muriform","Cross and lengthwise walls"]]},{"id":"cArr","tab":"conidia","label":"Arranged in","kind":"select","w":1.5,"opts":[["dry-chains","Dry chains"],["slimy-heads","Slimy heads or masses"],["single","Singly"]]},{"id":"sacType","tab":"sporangia","label":"Spore sacs","kind":"select","w":3,"opts":[["sporangium","Round sporangium with a columella"],["sporangiola","Small one-spored sporangiola on a vesicle"],["merosporangia","Rod-shaped merosporangia"]]},{"id":"apophysis","tab":"sporangia","label":"Apophysis","kind":"select","w":2,"opts":[["none","None or slight"],["funnel","Funnel-shaped"]]},{"id":"rhizoids","tab":"sporangia","label":"Rhizoids","kind":"select","w":2,"opts":[["nodal","Directly below the sporangiophores"],["internodal","Between the sporangiophores"],["absent","None"]]},{"id":"fbType","tab":"fruiting","label":"Fruiting body","kind":"select","w":2.5,"opts":[["none","None seen"],["cleisto","Closed ascoma (cleistothecium)"],["naked-asci","Naked asci, no wall"],["perithecium","Perithecium with hairs"],["pycnidium","Pycnidium"]]},{"id":"extras","tab":"fruiting","label":"Also present","kind":"chips","w":1.5,"opts":[["hulle","Hülle cells"],["sclerotia","Sclerotia"],["chlamydo","Chlamydospores"],["clamps","Clamp connections"]]},{"id":"yColour","tab":"yeast","label":"Colony colour","kind":"select","w":3,"opts":[["cream","Cream, white"],["pink","Pink to salmon"],["black","Black, or turning black"]]},{"id":"yCells","tab":"yeast","label":"Cells","kind":"select","w":2,"opts":[["budding","Budding cells only"],["pseudo","Budding cells and pseudohyphae"],["hyphae","Budding cells and true hyphae"]]}],"tabs":[["colony","Colony"],["growth","Growth & substrate"],["sporeform","Spore formation"],["conidiophore","Conidiophore"],["conidia","Conidia"],["sporangia","Sporangia"],["fruiting","Fruiting bodies"],["yeast","Yeast cells"]],"taxa":[{"id":"pen-chrysogenum","genus":"Penicillium","rank":"species","epithet":"chrysogenum","f":{"form":"fil","sept":"sept","pig":"pale","colColour":"blue-green","colReverse":"yellow","texture":"velvety","growth":"moderate","t37":"no","substrate":["wallpaper","food","gypsum"],"sporeForm":"phialides","phialShape":"flask","cpType":"penicillate","branching":["ter","bi"],"seriation":"none","vesicleShape":"none","stipeWall":"smooth","cShape":["globose","subglobose"],"cWall":["smooth","finely-rough"],"cLen":[2.5,3.5],"cWid":[2.5,3.5],"cSepta":"none","cArr":"dry-chains","fbType":"none"},"sources":["visagie2014","books"],"descriptor":"common green mould","health":"Common allergen; low acute toxin concern relative to A. flavus/A. fumigatus.","sev":"edible"},{"id":"pen-expansum","genus":"Penicillium","rank":"species","epithet":"expansum","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["blue-green","grey-green"],"colReverse":["pale","yellow"],"texture":["floccose","velvety"],"growth":"fast","t37":"no","substrate":["wood","wallpaper","food"],"sporeForm":"phialides","phialShape":"flask","cpType":"penicillate","branching":"ter","seriation":"none","vesicleShape":"none","stipeWall":"smooth","cShape":"ellipsoidal","cWall":["smooth","finely-rough"],"cLen":[3,3.5],"cWid":[2.8,3.2],"cSepta":"none","cArr":"dry-chains","fbType":"none"},"sources":["visagie2014","books"],"descriptor":"blue mould rot","health":"Patulin producer — avoid handling contaminated food/material without protection.","sev":"toxic"},{"id":"pen-brevicompactum","genus":"Penicillium","rank":"species","epithet":"brevicompactum","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["blue-green","grey-green"],"colReverse":"pale","texture":"velvety","growth":"slow","t37":"no","substrate":["wallpaper","gypsum"],"sporeForm":"phialides","phialShape":"flask","cpType":"penicillate","branching":"ter","seriation":"none","vesicleShape":"none","stipeWall":"rough","cShape":["globose","subglobose"],"cWall":"finely-rough","cLen":[3,3.5],"cWid":[3,3.5],"cSepta":"none","cArr":"dry-chains","fbType":"none"},"sources":["visagie2014","books"],"descriptor":"compact green mould","health":"Source of mycophenolic acid; moderate allergen.","sev":"caution"},{"id":"pen-citrinum","genus":"Penicillium","rank":"species","epithet":"citrinum","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["yellow-green","grey-green"],"colReverse":["yellow","orange-red"],"texture":["velvety","floccose"],"growth":["moderate","fast"],"substrate":["hvac","food","wallpaper"],"sporeForm":"phialides","phialShape":"flask","cpType":"penicillate","branching":"bi","seriation":"none","vesicleShape":"none","stipeWall":"smooth","cShape":["subglobose","ellipsoidal"],"cWall":"smooth","cLen":[2.5,3],"cWid":[2.5,3],"cSepta":"none","cArr":"dry-chains","fbType":"none"},"sources":["visagie2014","books"],"descriptor":"citrus mould","health":"Citrinin (nephrotoxic mycotoxin) producer.","sev":"toxic"},{"id":"asp-niger","genus":"Aspergillus","rank":"species","epithet":"niger","f":{"form":"fil","sept":"sept","pig":"pale","colColour":"black","colReverse":"pale","texture":"granular","growth":"fast","t37":"yes","substrate":["grout","hvac","gypsum","wood"],"sporeForm":"phialides","phialShape":"flask","cpType":"vesicle","branching":"none","seriation":"bi","vesicleShape":"globose","stipeWall":"smooth","cShape":["globose","subglobose"],"cWall":["spiny","warted"],"cLen":[3.5,5],"cWid":[3.5,5],"cSepta":"none","cArr":"dry-chains","fbType":"none"},"sources":["samson2014","books"],"descriptor":"black mould","health":"Common allergen; can cause otomycosis and, rarely, invasive disease in immunocompromised people.","sev":"caution"},{"id":"asp-fumigatus","genus":"Aspergillus","rank":"species","epithet":"fumigatus","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["blue-green","grey-green"],"colReverse":"pale","texture":"velvety","growth":"fast","t37":"yes","substrate":["hvac","wood","gypsum"],"sporeForm":"phialides","phialShape":"flask","cpType":"vesicle","branching":"none","seriation":"uni","vesicleShape":"flask","stipeWall":"smooth","cShape":["globose","subglobose"],"cWall":["finely-rough","smooth"],"cLen":[2.5,3],"cWid":[2.5,3],"cSepta":"none","cArr":"dry-chains","fbType":"none","extras":[]},"sources":["samson2014","books"],"descriptor":"smoke-grey mould","health":"Clinically the most important indoor Aspergillus — causal agent of invasive and allergic aspergillosis in immunocompromised or asthmatic/CF patients. Any suspected colony should be handled with care and confirmed by a lab.","sev":"deadly"},{"id":"asp-flavus","genus":"Aspergillus","rank":"species","epithet":"flavus","f":{"form":"fil","sept":"sept","pig":"pale","colColour":"yellow-green","colReverse":["pale","red-brown"],"texture":"granular","growth":"fast","t37":"yes","substrate":["food","hvac","wallpaper"],"sporeForm":"phialides","phialShape":"flask","cpType":"vesicle","branching":"none","seriation":["bi","uni"],"vesicleShape":"globose","stipeWall":"rough","cShape":["globose","subglobose"],"cWall":"spiny","cLen":[3,6],"cWid":[3,6],"cSepta":"none","cArr":"dry-chains","fbType":"none","extras":["sclerotia"]},"sources":["samson2014","books"],"descriptor":"yellow-green mould","health":"Aflatoxin producer — a potent carcinogen. Treat suspected colonies as a priority for lab confirmation and remediation, particularly near food-prep areas.","sev":"deadly"},{"id":"asp-versicolor","genus":"Aspergillus","rank":"species","epithet":"versicolor","f":{"form":"fil","sept":"sept","pig":"pale","colColour":"variable","colReverse":["orange-red","red-brown","pale"],"texture":"velvety","growth":"slow","t37":"no","xero":"yes","substrate":["wallpaper","gypsum","wood"],"sporeForm":"phialides","phialShape":"flask","cpType":"vesicle","branching":"none","seriation":"bi","vesicleShape":"small","stipeWall":"smooth","cShape":"globose","cWall":"finely-rough","cLen":[2.5,3],"cWid":[2.5,3],"cSepta":"none","cArr":"dry-chains","fbType":"none","extras":["hulle"]},"sources":["samson2014","books"],"descriptor":"damp-indicator mould","health":"Common allergen; often used as a marker of water damage in building surveys.","sev":"caution"},{"id":"pae-variotii","genus":"Paecilomyces","rank":"species","epithet":"variotii","f":{"form":"fil","sept":"sept","pig":"pale","colColour":"yellow-brown","colReverse":["pale","yellow"],"texture":"powdery","growth":"fast","t37":"yes","sporeForm":"phialides","phialShape":"long-neck","cpType":["penicillate","solitary"],"branching":"irregular","seriation":"none","vesicleShape":"none","stipeWall":"smooth","cShape":["ellipsoidal","cylindrical"],"cWall":"smooth","cLen":[2.5,5],"cWid":[1.5,3.5],"cSepta":"none","cArr":"dry-chains","fbType":["none","naked-asci"],"extras":["chlamydo"]},"sources":["houbraken2020","books"],"note":"Fast, yellow-brown to olive-buff colonies. Irregularly branched conidiophores with cylindrical phialides tapering into long, bent necks; chains of ellipsoidal conidia. Grows at 37 °C and above. Heat-resistant ascospores in the sexual state.","synonyms":["Byssochlamys (sexual state)"]},{"id":"gen-penicillium","genus":"Penicillium","rank":"genus","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["blue-green","grey-green","yellow-green","green","white"],"growth":["slow","moderate","fast"],"sporeForm":"phialides","phialShape":"flask","cpType":"penicillate","branching":["mono","bi","ter"],"seriation":"none","vesicleShape":"none","stipeWall":["smooth","rough"],"cShape":["globose","subglobose","ellipsoidal"],"cWall":["smooth","finely-rough","spiny"],"cLen":[2,5],"cWid":[2,4.5],"cSepta":"none","cArr":"dry-chains"},"sources":["visagie2014"],"note":"Brush-like (penicillate) conidiophores: phialides in whorls on metulae and branches, conidia in long dry chains. Mostly green colonies. Report as Penicillium sp. when the species can't be pinned down."},{"id":"gen-aspergillus","genus":"Aspergillus","rank":"genus","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["blue-green","grey-green","yellow-green","green","black","white","yellow-brown","variable"],"growth":["slow","moderate","fast"],"sporeForm":"phialides","phialShape":"flask","cpType":"vesicle","branching":"none","seriation":["uni","bi"],"vesicleShape":["globose","flask","small"],"stipeWall":["smooth","rough"],"cShape":["globose","subglobose","ellipsoidal"],"cWall":["smooth","finely-rough","spiny"],"cLen":[2,6],"cWid":[2,6],"cSepta":"none","cArr":"dry-chains","fbType":["none","cleisto"],"extras":["hulle","sclerotia"]},"sources":["samson2014","houbraken2020"],"note":"Unbranched stipe ending in a swollen vesicle, carrying phialides directly (uniseriate) or on metulae (biseriate); conidia in dry chains. Sexual states once named Eurotium, Emericella and Neosartorya are now all Aspergillus.","synonyms":["Eurotium","Emericella","Neosartorya"]},{"id":"gen-talaromyces","genus":"Talaromyces","rank":"genus","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["yellow-green","grey-green","green","yellow-brown"],"colReverse":["red-brown","orange-red","yellow"],"growth":["slow","moderate"],"sporeForm":"phialides","phialShape":["awl","flask"],"cpType":"penicillate","branching":"bi","seriation":"none","vesicleShape":"none","cShape":["ellipsoidal","subglobose"],"cWall":["smooth","finely-rough"],"cLen":[2,4.5],"cWid":[1.5,3.5],"cSepta":"none","cArr":"dry-chains","fbType":["none","cleisto"]},"sources":["houbraken2020"],"note":"Penicillium-like, but usually biverticillate with narrow, pointed phialides; colonies often with yellow or red pigments. Formerly Penicillium subgenus Biverticillium.","synonyms":["Penicillium subgen. Biverticillium"]},{"id":"gen-sarocladium","genus":"Acremonium / Sarocladium","rank":"genus","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["white","pink","cream"],"texture":["moist","floccose"],"growth":["slow","moderate"],"sporeForm":"phialides","phialShape":"awl","cpType":"solitary","branching":"none","seriation":"none","vesicleShape":"none","cShape":["ellipsoidal","cylindrical"],"cWall":"smooth","cLen":[3,7],"cWid":[1,2.5],"cSepta":"none","cArr":["slimy-heads","dry-chains"],"fbType":"none"},"sources":["summerbell2011"],"note":"Slow, moist or felty white to pink colonies. Long, thin, awl-shaped phialides arise singly from the hyphae; small one-celled conidia in slimy heads. Acremonium strictum is now Sarocladium strictum.","synonyms":["Acremonium strictum → Sarocladium strictum"]},{"id":"gen-didymella","genus":"Phoma / Didymella","rank":"genus","f":{"form":"fil","sept":"sept","pig":["pale","dark"],"colColour":["olive-black","grey-green","white","brown"],"growth":["moderate","fast"],"sporeForm":"fruiting","cpType":"none","fbType":"pycnidium","cShape":["ellipsoidal","cylindrical"],"cWall":"smooth","cLen":[3,8],"cWid":[1.5,3.5],"cSepta":["none","transverse"],"cArr":"slimy-heads"},"sources":["chen2015"],"note":"Conidia form inside dark, flask-shaped pycnidia and ooze out in slimy masses. Most indoor 'Phoma' are now placed in Didymella, Epicoccum and related genera.","synonyms":["Phoma (in part)"]},{"id":"gen-cladosporium","genus":"Cladosporium","rank":"genus","f":{"form":"fil","sept":"sept","pig":"dark","colColour":["olive-black","green","grey-green"],"colReverse":"dark","texture":["velvety","powdery"],"growth":["slow","moderate"],"sporeForm":"chains-scars","cpType":"branched-chains","fbType":"none","cShape":["ellipsoidal","lemon","cylindrical"],"cWall":["smooth","finely-rough","warted"],"cLen":[3,12],"cWid":[2,5],"cSepta":["none","transverse"],"cArr":"dry-chains"},"sources":["bensch2012"],"note":"Olive-green to olive-black velvety colonies. Branched, tree-like chains of brown conidia, each with darkened, thickened scars where it was attached. The C. cladosporioides, C. herbarum and C. sphaerospermum complexes are the common indoor ones.","synonyms":["C. cladosporioides s.l.","C. herbarum s.l.","C. sphaerospermum s.l."]},{"id":"gen-alternaria","genus":"Alternaria","rank":"genus","f":{"form":"fil","sept":"sept","pig":"dark","colColour":["olive-black","grey-green","brown"],"colReverse":"dark","texture":["floccose","velvety"],"growth":"fast","sporeForm":"pores","cpType":"simple","fbType":"none","cShape":"club","cWall":["smooth","warted"],"cLen":[18,60],"cWid":[7,18],"cSepta":"muriform","cArr":["dry-chains","single"]},"sources":["woudenberg2013"],"note":"Fast, grey-olive to black colonies. Large brown club-shaped conidia with a beak, divided by both cross and lengthwise walls, often in chains. Ulocladium and several other genera are now part of Alternaria.","synonyms":["Ulocladium","Embellisia"]},{"id":"gen-chaetomium","genus":"Chaetomium","rank":"genus","f":{"form":"fil","sept":"sept","pig":["pale","dark"],"colColour":["olive-black","grey-green","white"],"growth":"fast","substrate":["paper","gypsum","wallpaper"],"sporeForm":"fruiting","cpType":"none","fbType":"perithecium","cShape":"lemon","cWall":"smooth","cLen":[7,12],"cWid":[6,9],"cSepta":"none","cArr":"single"},"sources":["wang2016"],"note":"Grows on cellulose-rich materials such as paper and gypsum board. Dark, hairy perithecia, often visible by eye; brown, lemon-shaped ascospores ooze out in a mass. Sizes are for the ascospores."},{"id":"gen-fusarium","genus":"Fusarium","rank":"genus","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["white","pink"],"colReverse":["pale","orange-red","red-brown"],"texture":"floccose","growth":"fast","sporeForm":"phialides","phialShape":["flask","awl"],"cpType":["cushion","solitary"],"fbType":"none","cShape":["canoe","ellipsoidal"],"cWall":"smooth","cLen":[15,60],"cWid":[3,6],"cSepta":["transverse","none"],"cArr":"slimy-heads","extras":["chlamydo"]},"sources":["crous2021"],"note":"Fast, cottony white, pink or purple colonies. Canoe-shaped macroconidia with several cross walls, often from cushion-like sporodochia; small one-celled microconidia in slimy heads in many species. Sizes are for the macroconidia."},{"id":"gen-scopulariopsis","genus":"Scopulariopsis","rank":"genus","f":{"form":"fil","sept":"sept","pig":"pale","colColour":["white","cream","yellow-brown","brown"],"texture":"powdery","growth":"moderate","sporeForm":"annellides","cpType":["penicillate","solitary"],"fbType":["none","perithecium"],"cShape":["globose","subglobose","lemon"],"cWall":["smooth","finely-rough","warted"],"cLen":[4,9],"cWid":[4,8],"cSepta":"none","cArr":"dry-chains"},"sources":["sandoval2016"],"note":"Powdery, buff to brown colonies. Annellides (ringed, lengthening tips) give chains of fairly large, often rough conidia with a flattened base. Dark relatives belong to Microascus.","synonyms":["Microascus (sexual relatives)"]},{"id":"gen-aureobasidium","genus":"Aureobasidium","rank":"genus","f":{"form":"yeast","pig":["pale","dark"],"colColour":["cream","pink","black"],"texture":"moist","growth":"fast","yColour":["cream","pink","black"],"yCells":"hyphae","sporeForm":"single","cShape":["ellipsoidal","cylindrical"],"cWall":"smooth","cLen":[7,17],"cWid":[3.5,7]},"sources":["zalar2008"],"note":"Smooth, slimy, cream to pink colonies that turn black with age. Yeast-like budding cells together with true hyphae, which form conidia directly from their sides."},{"id":"gen-rhodotorula","genus":"Rhodotorula","rank":"genus","f":{"form":"yeast","pig":"pale","colColour":["pink"],"texture":"moist","yColour":"pink","yCells":["budding","pseudo"]},"sources":["wang2015"],"note":"Smooth, moist, pink to salmon-red yeast colonies. Budding cells, no true hyphae. Reported with the yeasts.","synonyms":["Gær (yeast)"]},{"id":"gen-wallemia","genus":"Wallemia","rank":"genus","f":{"form":"fil","sept":"sept","pig":["pale","dark"],"colColour":"brown","texture":"powdery","growth":"slow","xero":"yes","sporeForm":"arthro","cpType":"simple","fbType":"none","cShape":["globose","subglobose"],"cWall":["smooth","finely-rough"],"cLen":[2,4],"cWid":[2,4],"cSepta":"none","cArr":"dry-chains"},"sources":["zalar2005"],"note":"Small, slow, brown powdery colonies; one of the most xerophilic fungi known, so it grows best on dry media (DG18 or high-salt/high-sugar agar). Fertile hyphae break up into tiny cube-shaped conidia, usually four per unit."},{"id":"gen-mucor","genus":"Mucor","rank":"genus","f":{"form":"fil","sept":"coeno","pig":"pale","colColour":["white","grey-green","brown"],"texture":"floccose","growth":"fast","sacType":"sporangium","apophysis":"none","rhizoids":"absent"},"sources":["walther2013"],"note":"Fast, tall, cottony white to grey colonies. Wide hyphae with few septa; round sporangia with a columella, no apophysis and no rhizoids."},{"id":"gen-rhizopus","genus":"Rhizopus","rank":"genus","f":{"form":"fil","sept":"coeno","pig":"pale","colColour":["white","grey-green","brown"],"texture":"floccose","growth":"fast","sacType":"sporangium","apophysis":"none","rhizoids":"nodal","t37":["yes","no"]},"sources":["walther2013"],"note":"Very fast, coarse cottony colonies that fill the plate in a few days. Stolons with root-like rhizoids directly below each cluster of sporangiophores; large dark sporangia."},{"id":"gen-absidia","genus":"Absidia / Lichtheimia","rank":"genus","f":{"form":"fil","sept":"coeno","pig":"pale","colColour":["white","grey-green"],"texture":"floccose","growth":"fast","sacType":"sporangium","apophysis":"funnel","rhizoids":"internodal"},"sources":["walther2013"],"note":"Cottony grey colonies. Small pear-shaped sporangia sitting on a funnel-shaped swelling (apophysis); rhizoids form between, not below, the sporangiophores. Absidia corymbifera is now Lichtheimia corymbifera, which grows at 37 °C.","synonyms":["Absidia corymbifera → Lichtheimia corymbifera"]},{"id":"gen-cunninghamella","genus":"Cunninghamella","rank":"genus","f":{"form":"fil","sept":"coeno","pig":"pale","colColour":["white","grey-green"],"texture":"floccose","growth":"fast","sacType":"sporangiola","apophysis":"none","rhizoids":["absent","internodal"]},"sources":["walther2013"],"note":"Cottony white to grey colonies. Branches end in round vesicles covered with one-spored, often spiny sporangiola."},{"id":"gen-syncephalastrum","genus":"Syncephalastrum","rank":"genus","f":{"form":"fil","sept":"coeno","pig":"pale","colColour":["white","grey-green"],"texture":"floccose","growth":"fast","sacType":"merosporangia","apophysis":"none"},"sources":["walther2013"],"note":"Fast grey colonies. Swollen sporangiophore tips carry rod-shaped merosporangia, each holding a single row of spores. At low power it can look like an Aspergillus head."}],"sources":{"visagie2014":{"cite":"Visagie et al. 2014, Identification and nomenclature of the genus Penicillium. Stud Mycol 78:343–371","doi":"10.1016/j.simyco.2014.09.001"},"samson2014":{"cite":"Samson et al. 2014, Phylogeny, identification and nomenclature of the genus Aspergillus. Stud Mycol 78:141–173","doi":"10.1016/j.simyco.2014.07.004"},"houbraken2020":{"cite":"Houbraken et al. 2020, Classification of Aspergillus, Penicillium, Talaromyces and related genera (Eurotiales). Stud Mycol 95:5–169","doi":"10.1016/j.simyco.2020.05.002"},"summerbell2011":{"cite":"Summerbell et al. 2011, Acremonium phylogenetic overview and revision of Gliomastix, Sarocladium, and Trichothecium. Stud Mycol 68:139–162","doi":"10.3114/sim.2011.68.06"},"chen2015":{"cite":"Chen et al. 2015, Resolving the Phoma enigma. Stud Mycol 82:137–217","doi":"10.1016/j.simyco.2015.10.003"},"bensch2012":{"cite":"Bensch et al. 2012, The genus Cladosporium. Stud Mycol 72:1–401","doi":"10.3114/sim0003"},"walther2013":{"cite":"Walther et al. 2013, DNA barcoding in Mucorales: an inventory of biodiversity. Persoonia 30:11–47","doi":"10.3767/003158513X665070"},"woudenberg2013":{"cite":"Woudenberg et al. 2013, Alternaria redefined. Stud Mycol 75:171–212","doi":"10.3114/sim0015"},"wang2016":{"cite":"Wang et al. 2016, Diversity and taxonomy of Chaetomium and chaetomium-like fungi from indoor environments. Stud Mycol 84:145–224","doi":"10.1016/j.simyco.2016.11.005"},"crous2021":{"cite":"Crous et al. 2021, Fusarium: more than a node or a foot-shaped basal cell. Stud Mycol 98:100116","doi":"10.1016/j.simyco.2021.100116"},"sandoval2016":{"cite":"Sandoval-Denis et al. 2016, Redefining Microascus, Scopulariopsis and allied genera. Persoonia 36:1–36","doi":"10.3767/003158516X688027"},"zalar2008":{"cite":"Zalar et al. 2008, Redefinition of Aureobasidium pullulans and its varieties. Stud Mycol 61:21–38","doi":"10.3114/sim.2008.61.02"},"wang2015":{"cite":"Wang et al. 2015, Phylogenetic classification of yeasts and related taxa within Pucciniomycotina. Stud Mycol 81:149–189","doi":"10.1016/j.simyco.2015.12.002"},"zalar2005":{"cite":"Zalar et al. 2005, Taxonomy and phylogeny of the xerophilic genus Wallemia. Antonie van Leeuwenhoek 87:311–328","doi":"10.1007/s10482-004-6783-x"},"books":{"cite":"Samson et al., Food and Indoor Fungi (Westerdijk); Pitt & Hocking, Fungi and Food Spoilage","doi":null}}};</script>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script>
 (() => {
@@ -375,6 +470,7 @@ details.tips[open] { width: auto; }
     "Aspergillus fumigatus": "#009e73", "Aspergillus (other)": "#4d7a6b",
     "sterile mycelium": "#cc79a7", "yeast": "#56b4e9", "other": "#d55e00", "uncertain": "#8a8f8d" };
   const $ = (id) => document.getElementById(id);
+  const cap = (k) => k ? k.charAt(0).toUpperCase() + k.slice(1) : k; // names show capitalised; the saved names stay as the model has them
   (() => { // tips strip: open until the viewer closes it once
     const t = $("tips"); let closed = false;
     try { closed = localStorage.getItem("cc-tips-closed") === "1"; } catch (e) {}
@@ -401,6 +497,8 @@ details.tips[open] { width: auto; }
     status: $("status"), bar: $("bar"), empty: $("empty"), summary: $("summary"), warn: $("warn"),
     rows: $("rows"), tableWrap: $("tableWrap") };
   let models = null, last = null, busy = false, ed = null; // ed: correction editor state
+  // Go deeper state: the colony in the panel, its answers, and answers kept for other colonies on this plate
+  const dp = { n: null, st: {}, genus: "", tab: "colony", pick: null, auto: {}, micTouched: false, store: new Map() };
 
   const setStatus = (text, frac, err) => {
     ui.status.textContent = text; ui.status.classList.toggle("err", !!err);
@@ -679,6 +777,7 @@ details.tips[open] { width: auto; }
     const kept = mergeNested(raw.filter((d) => d[4] >= thr), 0.9);
     const allProbs = await classifyBoxes(kept);
     if (seq !== renderSeq) return; // a newer slider position took over
+    resetDeeper(); // colony numbers can change with the sliders
     const colonies = kept.map((d, idx) => {
       const p = allProbs[idx], order = [...p.keys()].sort((a, b) => p[b] - p[a]);
       const top = order[0];
@@ -701,10 +800,11 @@ details.tips[open] { width: auto; }
     ui.rows.replaceChildren(...colonies.map((col, i) => {
       const tr = document.createElement("tr"); tr.dataset.n = i + 1;
       const td = (v, cls) => { const x = document.createElement("td"); x.textContent = v; if (cls) x.className = cls; tr.append(x); };
-      td(i + 1, "num"); td(col.genus === "uncertain" ? `uncertain (maybe ${col.best})` : col.genus);
+      td(i + 1, "num"); td(col.genus === "uncertain" ? `Uncertain (maybe ${cap(col.best)})` : cap(col.genus));
       const dot = document.createElement("i"); dot.className = "gdot"; dot.style.background = COLOURS[col.genus] || COLOURS.other; tr.children[1].prepend(dot);
-      td(col.conf.toFixed(2), "num"); td(col.box[4].toFixed(2), "num"); td(`${col.second} ${col.secondP.toFixed(2)}`);
-      tr.title = `Detection score ${col.box[4].toFixed(2)} · runner-up ${col.second} ${col.secondP.toFixed(2)}`;
+      td(col.conf.toFixed(2), "num"); td(col.box[4].toFixed(2), "num"); td(`${cap(col.second)} ${col.secondP.toFixed(2)}`);
+      tr.title = `Detection score ${col.box[4].toFixed(2)} · runner-up ${cap(col.second)} ${col.secondP.toFixed(2)}`;
+      tr.append(deepCell(i + 1));
       return tr;
     }));
     ui.tableWrap.hidden = !colonies.length;
@@ -722,7 +822,7 @@ details.tips[open] { width: auto; }
     };
     chip("Colonies", labels.length, null, "total");
     // CFU/m³ chip left out for now (user, 2026-12-02)
-    [...classes, unknownName].forEach((k) => { if (counts[k]) chip(k, counts[k], COLOURS[k] || COLOURS.uncertain); });
+    [...classes, unknownName].forEach((k) => { if (counts[k]) chip(cap(k), counts[k], COLOURS[k] || COLOURS.uncertain); });
   }
 
   async function run(source) {
@@ -810,7 +910,7 @@ details.tips[open] { width: auto; }
     F.inner.style.width = "0px"; setZoom(1);
   }
   function clearResult() { // keeps the photo; removes what was drawn and listed for it
-    V.sel = null; setViewMode(null); F.svg.replaceChildren(); F.actions.hidden = true; $("zoomNote").hidden = true;
+    V.sel = null; setViewMode(null); F.svg.replaceChildren(); F.actions.hidden = true; $("zoomNote").hidden = true; resetDeeper();
     ui.summary.replaceChildren(); ui.warn.hidden = true; ui.tableWrap.hidden = true; ui.rows.replaceChildren(); $("edStart").hidden = true;
   }
   function hidePhoto() {
@@ -895,7 +995,9 @@ details.tips[open] { width: auto; }
     if (tr && !zoom && tr.scrollIntoView) tr.scrollIntoView({ block: "nearest" });
     if (zoom && n != null) focusBox(selectedBox());
   }
-  ui.rows.addEventListener("click", (e) => { const tr = e.target.closest("tr"); if (tr) selectResult(+tr.dataset.n, true); });
+  ui.rows.addEventListener("click", (e) => {
+    const d = e.target.closest(".dpbtn"); if (d) { openDeeper(+d.dataset.deep); return; }
+    const tr = e.target.closest("tr"); if (tr) selectResult(+tr.dataset.n, true); });
 
   // The marked-up photo as a JPEG with the boxes drawn in, for saving.
   async function markedUpBlob() {
@@ -979,6 +1081,37 @@ details.tips[open] { width: auto; }
   });
   let rafPending = false;
   const redraw = () => { if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; drawOverlay(); }); } };
+  // hover card on a colony box (mouse only; hidden while dragging)
+  const TIP = $("boxTip");
+  const two = (v) => `<span class="d">${v.toFixed(2)}</span>`;
+  function tipHTML(n) {
+    const rows = [`<b>Colony ${n}</b>`];
+    if (ed) {
+      const b = findBox(n); if (!b) return null;
+      rows.push(esc(b.taxon && b.taxon.toLowerCase() !== b.label.toLowerCase() ? `${cap(b.label)} (${b.taxon})` : cap(b.label)) + (b.microscopy ? ` <span class="m">· confirmed by microscopy</span>` : ""));
+      if (b.model) rows.push(`<span class="m">Model said</span> ${esc(cap(b.model.label))} ${two(b.model.conf)}`);
+    } else {
+      const c = last && last.colonies && last.colonies[n - 1]; if (!c) return null;
+      rows.push(c.genus === "uncertain" ? `Uncertain: maybe ${esc(cap(c.best))} ${two(c.conf)}` : `${esc(cap(c.genus))} ${two(c.conf)}`);
+      rows.push(`<span class="m">Runner-up</span> ${esc(cap(c.second))} ${two(c.secondP)}`);
+    }
+    const mb = mbBestFor(n);
+    if (mb) rows.push(`<span class="m">Mouldbuster</span> ${mb}`);
+    return rows.join("<br>");
+  }
+  function hideTip() { TIP.hidden = true; }
+  F.svg.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || V.drag || (ed && ed.drag) || e.buttons) { hideTip(); return; }
+    const g = e.target.closest && e.target.closest("[data-n]"), html = g && tipHTML(+g.dataset.n);
+    if (!html) { hideTip(); return; }
+    TIP.innerHTML = html; TIP.hidden = false;
+    const fr = TIP.parentElement.getBoundingClientRect(), x = e.clientX - fr.left, y = e.clientY - fr.top;
+    const left = x + 16 + TIP.offsetWidth > fr.width ? x - 16 - TIP.offsetWidth : x + 16, top = y + 18 + TIP.offsetHeight > fr.height ? y - 12 - TIP.offsetHeight : y + 18;
+    TIP.style.left = Math.max(4, left) + "px"; TIP.style.top = Math.max(4, top) + "px";
+  });
+  F.svg.addEventListener("pointerleave", hideTip);
+  F.stage.addEventListener("scroll", hideTip, { passive: true });
+  F.svg.addEventListener("pointerdown", hideTip);
   F.svg.addEventListener("pointermove", (e) => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1010,7 +1143,7 @@ details.tips[open] { width: auto; }
   F.svg.addEventListener("pointercancel", pointerEnd);
 
   document.addEventListener("keydown", (e) => {
-    if (!V.photoOf || e.target.closest("input, select, textarea")) return;
+    if (!V.photoOf || e.target.closest("input, select, textarea, #deeper")) return;
     if (e.key === " " && (V.hover || V.space)) { e.preventDefault(); if (!V.space) { V.space = true; F.stage.classList.add("space"); } return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "+" || e.key === "=") { e.preventDefault(); setZoom(V.zoom * 1.5); }
@@ -1028,7 +1161,7 @@ details.tips[open] { width: auto; }
     selLabel: $("selLabel"), selTaxon: $("selTaxon"), selMic: $("selMic"), selDel: $("selDel"), rows: $("edRows"), tableWrap: $("edTableWrap"), taxa: $("taxa") };
   const TAXA = ["Alternaria", "Aspergillus", "Aspergillus fumigatus", "Aspergillus niger", "Aspergillus penicillioides", "Aspergillus versicolor",
     "Botrytis", "Chaetomium", "Cladosporium", "Cladosporium cladosporioides", "Cladosporium herbarum", "Epicoccum", "Fusarium", "Mucor",
-    "Penicillium", "Phoma", "Rhizopus", "Rhodotorula", "Stachybotrys", "Trichoderma", "Ulocladium", "Wallemia", "sterile mycelium", "yeast"];
+    "Penicillium", "Phoma", "Rhizopus", "Rhodotorula", "Stachybotrys", "Trichoderma", "Ulocladium", "Wallemia", "Sterile mycelium", "Yeast"];
   E.taxa.replaceChildren(...TAXA.map((t) => { const o = document.createElement("option"); o.value = t; return o; }));
 
   // Same grouping as configs/classes*.yaml: a written name -> one of the model's names.
@@ -1087,7 +1220,7 @@ details.tips[open] { width: auto; }
     if (V.photoOf !== last.img) showPhoto(last.img);
     E.selLabel.replaceChildren(...[...ed.classes, UNKNOWN].map((k, i) => {
       const o = document.createElement("option"); o.value = k;
-      o.textContent = (k === UNKNOWN ? "U  unknown" : (i + 1) + "  " + k); return o; }));
+      o.textContent = (k === UNKNOWN ? "U  Unknown" : (i + 1) + "  " + cap(k)); return o; }));
     E.start.hidden = true; E.plate.hidden = false; E.bar.hidden = false; clearTimeout(PP.timer); PP.toast.hidden = true;
     ui.tableWrap.hidden = true; ui.warn.hidden = true; F.actions.hidden = true; $("zoomNote").hidden = true;
     ui.score.disabled = true; ui.abstain.disabled = true;
@@ -1097,7 +1230,7 @@ details.tips[open] { width: auto; }
   }
 
   function stopEditing() {
-    ed = null;
+    ed = null; resetDeeper();
     E.plate.hidden = true; E.bar.hidden = true; E.tableWrap.hidden = true;
     ui.score.disabled = false; ui.abstain.disabled = false;
     E.stop.title = E.stop.querySelector(".lbl").textContent = "Stop correcting"; delete E.stop.dataset.armed;
@@ -1131,17 +1264,18 @@ details.tips[open] { width: auto; }
     E.insp.hidden = !s;
     if (s) {
       E.selName.textContent = `Colony ${s.n}`;
-      E.selModel.textContent = s.model ? `Model said ${s.model.label} (${s.model.conf.toFixed(2)})` : "Drawn by hand";
+      E.selModel.textContent = s.model ? `Model said ${cap(s.model.label)} (${s.model.conf.toFixed(2)})` : "Drawn by hand";
       E.selLabel.value = s.label; E.selTaxon.value = s.taxon || ""; E.selMic.checked = !!s.microscopy;
     }
     // table, in reading order
     const rows = [...ed.boxes].sort((a, b) => a.n - b.n).map((b) => {
       const tr = document.createElement("tr"); tr.dataset.n = b.n; if (b.n === ed.sel) tr.className = "sel";
       const td = (v, cls) => { const x = document.createElement("td"); x.textContent = v; if (cls) x.className = cls; tr.append(x); };
-      td(b.n, "num"); td(b.taxon ? `${b.label} (${b.taxon})` : b.label);
-      td(b.model ? `${b.model.label} ${b.model.conf.toFixed(2)}` : "—"); td(changesOf(b) || "—", changesOf(b) ? "changed" : "");
+      td(b.n, "num"); td(b.taxon ? `${cap(b.label)} (${b.taxon})` : cap(b.label));
+      td(b.model ? `${cap(b.model.label)} ${b.model.conf.toFixed(2)}` : "—"); td(changesOf(b) || "—", changesOf(b) ? "changed" : "");
       td(b.microscopy ? "yes" : "");
       if (b.microscopy) tr.title = "Confirmed by microscopy";
+      tr.append(deepCell(b.n));
       return tr;
     });
     E.rows.replaceChildren(...rows); E.tableWrap.hidden = !rows.length;
@@ -1162,7 +1296,8 @@ details.tips[open] { width: auto; }
     remember(before); edRefresh();
   }
   function deleteBox(n) {
-    const before = snapshot(); ed.boxes = ed.boxes.filter((b) => b.n !== n); ed.sel = null; remember(before); edRefresh();
+    const before = snapshot(); ed.boxes = ed.boxes.filter((b) => b.n !== n); ed.sel = null; remember(before);
+    dp.store.delete(n); if (dp.n === n) closeDeeper(); edRefresh();
   }
   const removedCount = () => Math.max(0, ed.modelBoxes - ed.boxes.filter((b) => b.boxSource !== "user").length);
 
@@ -1239,7 +1374,9 @@ details.tips[open] { width: auto; }
   E.selTaxon.addEventListener("change", () => setLabel(ed.sel, null, E.selTaxon.value));
   E.selMic.addEventListener("change", () => { const b = findBox(ed.sel); if (!b) return; const before = snapshot(); b.microscopy = E.selMic.checked; remember(before); edRefresh(); });
   E.selDel.addEventListener("click", () => deleteBox(ed.sel));
-  E.rows.addEventListener("click", (e) => { const tr = e.target.closest("tr"); if (!tr) return; const n = +tr.dataset.n; selectBox(n); focusBox(findBox(n).box); });
+  $("selDeep").addEventListener("click", () => { if (ed && ed.sel != null) openDeeper(ed.sel); });
+  E.rows.addEventListener("click", (e) => { const d = e.target.closest(".dpbtn"); if (d) { openDeeper(+d.dataset.deep); return; }
+    const tr = e.target.closest("tr"); if (!tr) return; const n = +tr.dataset.n; selectBox(n); focusBox(findBox(n).box); });
   for (const inp of [E.site, E.sample, E.complete, E.reviewed]) inp.addEventListener("change", () => { if (ed) ed.dirty = true; });
   E.stop.addEventListener("click", () => {
     if (ed && ed.dirty && !E.stop.dataset.armed) { E.stop.dataset.armed = "1"; setStatus("Unsaved changes. Click Stop correcting again to discard them.", null, true); E.stop.title = E.stop.querySelector(".lbl").textContent = "Unsaved changes: click again to discard"; return; }
@@ -1257,7 +1394,7 @@ details.tips[open] { width: auto; }
   $("edOpenEmpty").addEventListener("click", () => E.file.click());
   E.file.addEventListener("change", () => { const f = E.file.files[0]; E.file.value = ""; if (f) openCorrections(f).catch((e) => { console.error(e); const why = e && e.message ? e.message : String(e); plateError("Could not open that file", why.charAt(0).toUpperCase() + why.slice(1) + ".", true); setStatus("Could not open that file: " + why + ".", 0, true); }); });
   document.addEventListener("keydown", (e) => {
-    if (!ed || e.target.closest("input, select, textarea")) return;
+    if (!ed || e.target.closest("input, select, textarea, #deeper")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape") { if (ed.mode === "add") setMode("select"); else selectBox(null); }
@@ -1292,7 +1429,7 @@ details.tips[open] { width: auto; }
         const [x0, y0, x1, y1] = b.box;
         return { id: i + 1, image_id: 1, bbox: [r1(x0), r1(y0), r1(x1 - x0), r1(y1 - y0)], area: Math.round((x1 - x0) * (y1 - y0)), iscrowd: 0,
           category_id: b.label === UNKNOWN ? 0 : ed.classes.indexOf(b.label) + 1, number: b.n, taxon: b.taxon || null,
-          label_source: b.labelSource, box_source: b.boxSource, microscopy: !!b.microscopy,
+          label_source: b.labelSource, box_source: b.boxSource, microscopy: !!b.microscopy, mouldbuster: b.mb || null,
           model_label: b.model ? b.model.label : null, model_confidence: b.model ? Math.round(b.model.conf * 1000) / 1000 : null,
           detection_score: b.score != null ? Math.round(b.score * 1000) / 1000 : null };
       }) };
@@ -1320,7 +1457,7 @@ details.tips[open] { width: auto; }
       const [x, y, w, h] = a.bbox;
       return { n: a.number || i + 1, box: [x, y, x + w, y + h], score: a.detection_score ?? null, label: cat[a.category_id] || UNKNOWN, taxon: a.taxon || "",
         labelSource: a.label_source || (cat[a.category_id] ? "user" : "none"), boxSource: a.box_source || "user",
-        model: a.model_label ? { label: a.model_label, conf: a.model_confidence || 0 } : null, microscopy: !!a.microscopy };
+        model: a.model_label ? { label: a.model_label, conf: a.model_confidence || 0 } : null, microscopy: !!a.microscopy, mb: a.mouldbuster || null };
     });
     ed.next = Math.max(0, ...ed.boxes.map((b) => b.n)) + 1;
     ed.modelBoxes = ed.boxes.filter((b) => b.boxSource !== "user").length + (im.model_boxes_removed || 0);
@@ -1370,6 +1507,291 @@ details.tips[open] { width: auto; }
     }
     return out;
   }
-  window.__cc = { run, resizeRGBA, range, cropCHW, get last() { return last; }, get ed() { return ed; }, get view() { return V; }, setZoom, focusBox, selectResult, startEditing, exportZip, openCorrections, readZip, selectBox, setLabel }; // used by tests
+  // ---------- Go deeper: Mouldbuster's microscopy questions for one colony ----------
+  // The questions, taxa and scoring come from Mouldbuster (github.com/ndrshfflr/mouldbuster); scripts/embed_mouldbuster.py copies its data in above.
+  const MB = window.MB_DATA;
+  const MBF = Object.fromEntries(MB.features.map((f) => [f.id, f]));
+  const MBTAB = Object.fromEntries(MB.tabs);
+  const MICRO_TABS = ["sporeform", "conidiophore", "conidia", "sporangia", "fruiting", "yeast"];
+  const DP = { box: $("deeper"), pane: $("listPane"), n: $("dpN"), from: $("dpFrom"), sort: $("dpSort"), tabs: $("dpTabs"), panels: $("dpPanels"),
+    res: $("dpRes"), note: $("dpNote"), next: $("dpNext"), call: $("dpCall"), use: $("dpUse"), mic: $("dpMic") };
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const arr = (v) => Array.isArray(v) ? v : (v == null ? [] : [v]);
+  const MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>';
+  function deepCell(n) {
+    const td = document.createElement("td"); td.className = "dpcell";
+    td.innerHTML = `<button type="button" class="dpbtn" data-deep="${n}" title="Go deeper: identify colony ${n} by microscopy" aria-label="Go deeper on colony ${n}">${MIC_SVG}</button>`;
+    return td;
+  }
+
+  // what the photo says, per model name: the sorting answers and the genus to narrow to
+  const SORT_PALE = { form: "fil", sept: "sept", pig: "pale", spores: "yes" };
+  const PREFILL = {
+    "Penicillium": { genus: "Penicillium", st: SORT_PALE }, "Aspergillus": { genus: "Aspergillus", st: SORT_PALE },
+    "Aspergillus fumigatus": { genus: "Aspergillus", st: SORT_PALE }, "Aspergillus (other)": { genus: "Aspergillus", st: SORT_PALE },
+    "Cladosporium": { st: { form: "fil", sept: "sept", pig: "dark", spores: "yes" } },
+    "sterile mycelium": { st: { form: "fil", sept: "sept", spores: "no" } },
+    "yeast": { st: { form: "yeast" } } };
+
+  // ---- scoring, as in Mouldbuster: weighted match over answered features, scaled by how many of them the taxon describes ----
+  const mbLabel = (f) => ({ conidia: "Conidia ", conidiophore: "Conidiophore: ", sporangia: "Sporangia: ", yeast: "Yeast " }[f.tab] || "") + (f.tab === "conidia" || f.tab === "yeast" ? f.label.toLowerCase() : f.label);
+  const mbOpt = (f, v) => { const o = (f.opts || []).find((x) => x[0] === v); return o ? o[1] : (v === "none" ? "Absent" : v); };
+  function mbAnswered(st, id) {
+    const f = MBF[id], a = st[id];
+    if (a == null) return false;
+    if (f.kind === "chips") return a.length > 0;
+    if (f.kind === "range") return a[0] != null || a[1] != null;
+    return a !== "";
+  }
+  function mbTabs(st) {
+    if (st.form === "yeast") return ["colony", "growth", "yeast"];
+    if (st.sept === "coeno") return ["colony", "growth", "sporangia"];
+    const v = ["colony", "growth"];
+    if (st.spores !== "no") v.push("sporeform", "conidiophore", "conidia");
+    v.push("fruiting");
+    return v;
+  }
+  const mbLive = (st, f) => f.tab === "start" || mbTabs(st).includes(f.tab);
+  function mbRange(qLo, qHi, x, y) { // 75% overlap + 25% centredness
+    const lo = qLo != null ? qLo : x, hi = qHi != null ? qHi : y;
+    const overlap = Math.max(0, Math.min(hi, y) - Math.max(lo, x)), frac = overlap / Math.max(1e-6, y - x);
+    const gap = Math.max(0, lo - y, x - hi), centred = gap === 0 ? 1 : Math.max(0, 1 - gap / Math.max(1, hi - lo));
+    return Math.min(1, 0.75 * frac + 0.25 * centred);
+  }
+  function mbMatch(f, ans, tv) {
+    if (f.kind === "range") return mbRange(ans[0], ans[1], tv[0], tv[1]);
+    const vals = arr(tv);
+    if (f.kind === "chips") return vals.length ? ans.filter((a) => vals.includes(a)).length / ans.length : 0;
+    return vals.includes(ans) ? 1 : 0;
+  }
+  function mbScore(st, t) {
+    let M = 0, W = 0, Wq = 0, penalty = 1;
+    const misses = [];
+    for (const f of MB.features) {
+      if (!f.w || !mbAnswered(st, f.id) || !mbLive(st, f)) continue;
+      Wq += f.w;
+      const tv = t.f[f.id];
+      if (tv === undefined) continue;
+      const m = mbMatch(f, st[f.id], tv);
+      W += f.w; M += f.w * m;
+      if (m < 0.5) misses.push(f);
+      if (f.tab === "start" && m === 0) penalty *= 0.25;
+    }
+    if (!Wq) return { s: null, misses, W, Wq };
+    return { s: (W ? M / W : 0) * (0.55 + 0.45 * W / Wq) * penalty, misses, W, Wq };
+  }
+  function mbDisjoint(f, a, b) {
+    if (f.kind === "range") return a[1] < b[0] || b[1] < a[0];
+    const A = arr(a), B = arr(b);
+    return A.length > 0 && B.length > 0 && !A.some((x) => B.includes(x));
+  }
+  function mbNext(st, r1, r2) { // the heaviest unanswered feature on which the top two disagree
+    let best = null;
+    for (const f of MB.features) {
+      if (!f.w || f.kind === "chips" || mbAnswered(st, f.id) || !mbLive(st, f)) continue;
+      const a = r1.t.f[f.id], b = r2.t.f[f.id];
+      if (a === undefined || b === undefined || !mbDisjoint(f, a, b)) continue;
+      if (!best || f.w > best.f.w) best = { f, a, b };
+    }
+    return best;
+  }
+  const mbName = (t) => t.rank === "species" ? `<i>${esc(t.genus)} ${esc(t.epithet)}</i>` : t.genus.split(" / ").map((g) => `<i>${esc(g)}</i>`).join(" / ") + " sp.";
+  const mbShort = (t) => t.rank === "species" ? `<i>${esc(t.genus[0])}. ${esc(t.epithet)}</i>` : t.genus.split(" / ").map((g) => `<i>${esc(g)}</i>`).join(" / ");
+  const mbTaxon = (t) => t.rank === "species" ? `${t.genus} ${t.epithet}` : t.genus;
+  const MB_GENERA = [...new Set(MB.taxa.map((t) => t.genus))].sort();
+  // Mouldbuster's best match for a colony, once microscopy answers exist for it (or a name was chosen with Go deeper)
+  function mbBestFor(n) {
+    const saved = dp.n === n ? { st: dp.st, genus: dp.genus } : dp.store.get(n);
+    if (saved && MB.features.some((f) => f.tab !== "start" && mbAnswered(saved.st, f.id))) {
+      const r = MB.taxa.filter((t) => !saved.genus || t.genus === saved.genus).map((t) => ({ t, ...mbScore(saved.st, t) }))
+        .filter((x) => x.s > 0).sort((a, b) => b.s - a.s || mbTaxon(a.t).localeCompare(mbTaxon(b.t)))[0];
+      if (r) return `${mbShort(r.t)} <span class="d">${Math.round(r.s * 100)}%</span>`;
+    }
+    const b = ed && findBox(n);
+    if (b && b.mb && b.mb.name) return `<i>${esc(b.mb.name)}</i>` + (b.mb.score != null ? ` <span class="d">${Math.round(b.mb.score * 100)}%</span>` : "");
+    return null;
+  }
+
+  // ---- inputs, built once ----
+  const autoTag = (id) => `<span class="dpauto" data-auto="${id}" hidden>from photo</span>`;
+  function mbField(f) {
+    if (f.kind === "select") return `<label for="dpf-${f.id}"><span>${esc(f.label)}${autoTag(f.id)}</span><select id="dpf-${f.id}" data-f="${f.id}"><option value="">Not looked for</option>${f.opts.map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join("")}</select></label>`;
+    if (f.kind === "chips") return `<div class="dpq"><span>${esc(f.label)}</span><div class="dpchips" data-f="${f.id}">${f.opts.map((o) => `<button type="button" class="dpchip" aria-pressed="false" data-v="${esc(o[0])}">${esc(o[1])}</button>`).join("")}</div></div>`;
+    if (f.kind === "range") return `<div class="dpq"><span>${esc(f.label)}</span><div class="dprange">
+      <input type="number" data-f="${f.id}" data-i="0" step="0.1" min="0" placeholder="from" aria-label="${esc(f.label)}, from"><span>–</span>
+      <input type="number" data-f="${f.id}" data-i="1" step="0.1" min="0" placeholder="to" aria-label="${esc(f.label)}, to"></div></div>`;
+    return "";
+  }
+  DP.sort.innerHTML = `<div class="dppanel"><label for="dpGenus"><span>Genus${autoTag("genus")}</span><select id="dpGenus"><option value="">Any genus</option>${MB_GENERA.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select></label>` +
+    MB.features.filter((f) => f.tab === "start").map((f) => `<div class="dpq"><span id="dpq-${f.id}">${esc(f.label)}${autoTag(f.id)}</span><div class="dpseg" role="group" aria-labelledby="dpq-${f.id}" data-f="${f.id}">${f.opts.map((o) => `<button type="button" aria-pressed="false" data-v="${esc(o[0])}">${esc(o[1])}</button>`).join("")}</div></div>`).join("") + `</div>`;
+  DP.panels.innerHTML = MB.tabs.map(([id]) => `<div class="dppanel" role="tabpanel" id="dpp-${id}" aria-labelledby="dpt-${id}" data-tabpanel="${id}" hidden>${MB.features.filter((f) => f.tab === id).map(mbField).join("")}${id === "conidia" ? `<p class="dpnote">For <i>Alternaria</i>, <i>Fusarium</i> and <i>Chaetomium</i>, give the size of the large spores (macroconidia or ascospores).</p>` : ""}</div>`).join("");
+  const DPG = $("dpGenus");
+
+  // the colony as the list shows it now: in the editor, or in the model's result
+  function colonyInfo(n) {
+    if (ed) { const b = findBox(n); return b && { box: b.box, label: b.label === UNKNOWN ? null : b.label, model: b.model, mb: b.mb }; }
+    const c = last && last.colonies && last.colonies[n - 1];
+    return c && { box: c.box, label: c.genus === "uncertain" ? null : c.genus, model: { label: c.best, conf: c.conf }, mb: null };
+  }
+  const keepDp = () => { if (dp.n != null) dp.store.set(dp.n, { st: JSON.parse(JSON.stringify(dp.st)), genus: dp.genus, auto: { ...dp.auto } }); };
+
+  function openDeeper(n) {
+    const info = colonyInfo(n); if (!info) return;
+    keepDp();
+    dp.n = n; dp.pick = null; dp.micTouched = false; dp.tab = "colony"; dp.label = info.label; dp.model = info.model;
+    const saved = dp.store.get(n) || (info.mb && { st: info.mb.answers || {}, genus: info.mb.genus_filter || "", auto: {} });
+    if (saved) { dp.st = JSON.parse(JSON.stringify(saved.st)); dp.genus = saved.genus || ""; dp.auto = { ...(saved.auto || {}) }; }
+    else {
+      const p = PREFILL[info.label] || {};
+      dp.st = { ...(p.st || {}) }; dp.genus = p.genus || ""; dp.auto = {};
+      Object.keys(dp.st).forEach((k) => { dp.auto[k] = 1; });
+      if (p.genus) dp.auto.genus = 1;
+    }
+    DP.pane.classList.add("deep"); DP.box.hidden = false;
+    if (ed) { selectBox(n); focusBox(findBox(n).box); } else selectResult(n, true);
+    dpRender();
+    if (!matchMedia("(min-width: 1200px)").matches) DP.box.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    DP.box.querySelector(".dpclose").focus({ preventScroll: true });
+  }
+  function closeDeeper() {
+    if (dp.n == null) return;
+    keepDp(); const n = dp.n; dp.n = null;
+    DP.box.hidden = true; DP.pane.classList.remove("deep");
+    const row = (ed ? E.rows : ui.rows).querySelector(`tr[data-n="${n}"] .dpbtn`); if (row) row.focus({ preventScroll: true });
+  }
+  function resetDeeper() { dp.store.clear(); if (dp.n != null) { dp.n = null; DP.box.hidden = true; DP.pane.classList.remove("deep"); } }
+
+  // the ranked list, the best next question and the fallback, from the current answers
+  function dpResults() {
+    const st = dp.st, all = MB.taxa.map((t) => ({ t, ...mbScore(st, t) }));
+    const pool = dp.genus ? all.filter((r) => r.t.genus === dp.genus) : all;
+    const ranked = pool.filter((r) => r.s != null && r.s > 0).sort((a, b) => b.s - a.s || mbTaxon(a.t).localeCompare(mbTaxon(b.t)));
+    const top = ranked[0] ? ranked[0].s : 0, clamps = arr(st.extras).includes("clamps");
+    let fb = null; // fallback report, as in Mouldbuster
+    if (st.spores === "no") fb = clamps ? { taxon: "Unidentified basidiomycete", text: "Unidentified basidiomycete (sterile, with clamp connections)" } : { taxon: "Sterile mycelium", text: "Sterile mycelium" };
+    else if (ranked.length && top < 0.4) fb = st.form === "yeast" ? { taxon: "Yeast", text: "Yeast (unidentified)" } : clamps ? { taxon: "Unidentified basidiomycete", text: "Unidentified basidiomycete" } : { taxon: null, text: "Unidentified fungus: report the genus if one fits, otherwise unidentified ascomycete" };
+    return { ranked, fb };
+  }
+  function dpPicked() {
+    const { ranked, fb } = dpResults();
+    const fbItem = fb && fb.taxon && st0(fb) ? { taxon: fb.taxon, html: esc(fb.text), id: "fallback", s: null } : null;
+    const item = (r) => ({ taxon: mbTaxon(r.t), html: mbShort(r.t), id: r.t.id, s: r.s });
+    if (dp.pick === "fb" && fbItem) return fbItem;
+    const r = ranked.find((x) => x.t.id === dp.pick);
+    return r ? item(r) : fbItem || (ranked[0] ? item(ranked[0]) : null);
+  }
+  const st0 = (fb) => dp.st.spores === "no" || (fb && fb.taxon === "Yeast"); // the fallback leads when no spores form, or a yeast fits nothing
+
+  function dpRender() {
+    if (dp.n == null) return;
+    const st = dp.st, vis = mbTabs(st);
+    if (!vis.includes(dp.tab)) dp.tab = vis[0];
+    DP.n.textContent = dp.n;
+    // where the answers came from
+    const m = dp.model;
+    let from = dp.label ? `From the photo: <b>${esc(cap(dp.label))}</b>${m && m.label === dp.label ? ` (${m.conf.toFixed(2)})` : ""}`
+      : m ? `From the photo: uncertain (maybe ${esc(cap(m.label))}, ${m.conf.toFixed(2)})` : "Drawn by hand: no suggestion from the photo";
+    from += Object.keys(dp.auto).length ? `. Answers marked <span class="dpauto">from photo</span> follow from that; change them if the culture says otherwise.` : ". Start with the sorting questions.";
+    DP.from.innerHTML = from;
+    // tabs and inputs
+    DP.tabs.innerHTML = vis.map((id) => {
+      const k = MB.features.filter((f) => f.tab === id && mbAnswered(st, f.id)).length;
+      return `<button type="button" role="tab" class="dptab" id="dpt-${id}" aria-controls="dpp-${id}" aria-selected="${id === dp.tab}" tabindex="${id === dp.tab ? 0 : -1}" data-tab="${id}">${esc(MBTAB[id])}<span class="cnt">${k || "·"}</span></button>`;
+    }).join("");
+    DP.panels.querySelectorAll("[data-tabpanel]").forEach((p) => { p.hidden = p.dataset.tabpanel !== dp.tab; });
+    DP.sort.querySelectorAll(".dpseg").forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(st[g.dataset.f] === b.dataset.v))));
+    DP.box.querySelectorAll("select[data-f]").forEach((s) => { s.value = st[s.dataset.f] || ""; s.classList.toggle("set", !!s.value); });
+    DP.box.querySelectorAll(".dpchips").forEach((c) => c.querySelectorAll(".dpchip").forEach((b) => b.setAttribute("aria-pressed", String(arr(st[c.dataset.f]).includes(b.dataset.v)))));
+    DP.box.querySelectorAll("input[type=number][data-f]").forEach((i) => {
+      const a = st[i.dataset.f], v = a ? a[+i.dataset.i] : null;
+      if (i !== document.activeElement) i.value = v == null ? "" : v;
+      i.classList.toggle("set", v != null);
+    });
+    DPG.value = dp.genus; DPG.classList.toggle("set", !!dp.genus);
+    DP.box.querySelectorAll("[data-auto]").forEach((t) => { t.hidden = !dp.auto[t.dataset.auto]; });
+    // matches
+    const { ranked, fb } = dpResults(), pick = dpPicked();
+    const g = dp.genus ? `<i>${esc(dp.genus)}</i>` : "";
+    DP.note.hidden = !dp.genus;
+    if (dp.genus) DP.note.innerHTML = (!ranked.length || ranked[0].s < 0.4 ? `Nothing in ${g} fits well. ` : `Showing ${g} only. `) + `<button type="button" class="dplink" data-allgenera>Show all genera</button>`;
+    const items = [];
+    if (fb && fb.taxon && st0(fb)) items.push(`<li><button type="button" class="dphit" data-pick="fb" aria-pressed="${pick && pick.id === "fallback"}"><span class="nm">${esc(fb.text)}</span><span class="pct">report</span><span class="why">Suggested report when ${st.spores === "no" ? "no spores form" : "nothing fits well"}</span></button></li>`);
+    ranked.slice(0, 3).filter((r, i) => i === 0 || r.s >= 0.15).forEach((r) => {
+      const pct = Math.round(r.s * 100);
+      const why = r.misses.length ? `Against: <span class="no">${r.misses.map((f) => esc(mbLabel(f).toLowerCase())).join(", ")}</span>` : r.W < r.Wq ? "No conflicts; some answers can't be checked for it." : "Fits every answer.";
+      items.push(`<li><button type="button" class="dphit" data-pick="${r.t.id}" aria-pressed="${pick && pick.id === r.t.id}"><span class="nm">${mbName(r.t)}</span><span class="pct">${pct}%</span><span class="dpbar"><i style="width:${pct}%"></i></span>${pick && pick.id === r.t.id ? `<span class="why">${why}</span>` : ""}</button></li>`);
+    });
+    DP.res.innerHTML = items.length ? items.join("") : `<li class="dpempty">Answer the sorting questions to rank the candidates.</li>`;
+    // best next question
+    const q = ranked.length > 1 ? mbNext(st, ranked[0], ranked[1]) : null;
+    DP.next.hidden = !q;
+    if (q) {
+      const n1 = mbShort(ranked[0].t), n2 = mbShort(ranked[1].t);
+      const opts = q.f.kind === "range"
+        ? `<button type="button" data-go="${q.f.tab}">Measure it<span>${n1}: ${q.a[0]}–${q.a[1]} µm · ${n2}: ${q.b[0]}–${q.b[1]} µm</span></button>`
+        : [[arr(q.a)[0], n1], [arr(q.b)[0], n2]].map(([v, nm]) => `<button type="button" data-set="${q.f.id}" data-v="${esc(v)}">${esc(mbOpt(q.f, v))}<span>points to ${nm}</span></button>`).join("");
+      DP.next.innerHTML = `<span><b>Next:</b> ${esc(mbLabel(q.f))} (${esc(MBTAB[q.f.tab] || "Start")}) separates ${n1} from ${n2}.</span><span class="opts">${opts}</span>`;
+    }
+    DP.call.hidden = !(fb && !st0(fb));
+    if (fb && !st0(fb)) DP.call.innerHTML = `Below about 40% Mouldbuster suggests a fallback: <b>${esc(fb.text)}</b>.`;
+    // use
+    DP.use.disabled = !pick;
+    DP.use.innerHTML = pick ? `Use ${pick.html}` : "Use";
+    if (!dp.micTouched) DP.mic.checked = MB.features.some((f) => MICRO_TABS.includes(f.tab) && mbLive(st, f) && mbAnswered(st, f.id));
+  }
+  function dpChanged(id) { if (id) delete dp.auto[id]; dp.pick = null; dpRender(); }
+
+  // writes the chosen name into the colony's correction (starting the editor if needed), with the answers that led to it
+  function useDeeper() {
+    const pick = dpPicked(); if (!pick || dp.n == null) return;
+    const n = dp.n, record = { version: MB.version, answers: JSON.parse(JSON.stringify(dp.st)), genus_filter: dp.genus || null,
+      pick: pick.id, name: pick.taxon, score: pick.s == null ? null : Math.round(pick.s * 100) / 100 };
+    const mic = DP.mic.checked;
+    if (!ed) { if (!last || !last.colonies) return; keepDp(); const keep = new Map(dp.store); startEditing(); keep.forEach((v, k) => dp.store.set(k, v)); }
+    const b = findBox(n); if (!b) return;
+    const before = snapshot();
+    b.taxon = pick.taxon; const c = taxonToClass(pick.taxon, ed.classes);
+    if (c) { b.label = c; b.labelSource = "user"; }
+    b.microscopy = mic; b.mb = record;
+    remember(before);
+    dp.store.delete(n); dp.n = null; DP.box.hidden = true; DP.pane.classList.remove("deep");
+    selectBox(n);
+    setStatus(`Colony ${n}: ${pick.taxon}${mic ? ", confirmed by microscopy" : ""}. Save corrections to keep it.`, 1);
+  }
+
+  DP.box.addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (!t) return;
+    const seg = t.closest(".dpseg"), chips = t.closest(".dpchips");
+    if (seg) { const f = seg.dataset.f; dp.st[f] = dp.st[f] === t.dataset.v ? "" : t.dataset.v; dpChanged(f); }
+    else if (chips) { const f = chips.dataset.f, cur = arr(dp.st[f]); dp.st[f] = cur.includes(t.dataset.v) ? cur.filter((x) => x !== t.dataset.v) : [...cur, t.dataset.v]; dpChanged(f); }
+    else if (t.dataset.tab) { dp.tab = t.dataset.tab; dpRender(); $("dpt-" + dp.tab).focus(); }
+    else if (t.dataset.pick) { dp.pick = t.dataset.pick; dpRender(); }
+    else if (t.hasAttribute("data-allgenera")) { dp.genus = ""; dpChanged("genus"); }
+    else if (t.dataset.set) { dp.st[t.dataset.set] = t.dataset.v; dpChanged(t.dataset.set); }
+    else if (t.dataset.go) { dp.tab = t.dataset.go; dpRender(); const i = DP.panels.querySelector(`[data-tabpanel="${dp.tab}"] input`); if (i) i.focus(); }
+    else if (t.id === "dpUse") useDeeper();
+    else if (t.id === "dpClose") closeDeeper();
+  });
+  DP.box.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t === DPG) { dp.genus = t.value; dpChanged("genus"); }
+    else if (t === DP.mic) dp.micTouched = true;
+    else if (t.tagName === "SELECT" && t.dataset.f) { dp.st[t.dataset.f] = t.value; dpChanged(t.dataset.f); }
+  });
+  DP.box.addEventListener("input", (e) => {
+    const t = e.target; if (t.type !== "number" || !t.dataset.f) return;
+    const f = t.dataset.f, a = (dp.st[f] || [null, null]).slice(), v = t.value === "" ? null : +t.value;
+    a[+t.dataset.i] = Number.isFinite(v) ? v : null;
+    if (a[0] == null && a[1] == null) delete dp.st[f]; else dp.st[f] = a;
+    dpChanged(f);
+  });
+  DP.box.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); closeDeeper(); return; }
+    const t = e.target.closest(".dptab"); if (!t || !/^Arrow(Left|Right)$/.test(e.key)) return;
+    const vis = mbTabs(dp.st), i = vis.indexOf(dp.tab);
+    dp.tab = vis[(i + (e.key === "ArrowRight" ? 1 : vis.length - 1)) % vis.length]; dpRender(); $("dpt-" + dp.tab).focus(); e.preventDefault();
+  });
+
+  window.__cc = { run, resizeRGBA, range, cropCHW, get last() { return last; }, get ed() { return ed; }, get view() { return V; }, setZoom, focusBox, selectResult, startEditing, exportZip, openCorrections, readZip, selectBox, setLabel, openDeeper, closeDeeper, get dp() { return dp; } }; // used by tests
 })();
 </script>
