@@ -42,6 +42,9 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-body); f
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 16px; margin-bottom: 20px; }
 header h1 { grid-column: 2; text-align: center; }
 header .modelbox { grid-column: 3; justify-self: end; }
+.credit { margin: 32px 0 0; text-align: center; font-size: .85rem; color: var(--muted); }
+.credit a { color: inherit; }
+.credit a:hover, .credit a:focus-visible { color: var(--accent); }
 @media (max-width: 560px) { header { grid-template-columns: 1fr; gap: 4px; } header h1 { grid-column: 1; }
   header .modelbox { grid-column: 1; grid-row: 1; justify-self: end; } }
 h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
@@ -359,6 +362,7 @@ details.tips[open] { width: auto; }
       </div>
     </aside>
   </div>
+  <footer class="credit">Built by <a href="https://www.linkedin.com/in/pietershiffler/" target="_blank" rel="noopener">PSC</a></footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
