@@ -36,7 +36,7 @@
 }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
-.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 48px;
+.wrap { max-width: 1480px; margin: 0 auto; padding-block: 28px 48px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 /* title centred; model chip in the top right (on narrow screens it sits above the title, still on the right) */
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 16px; margin-bottom: 20px; }
@@ -56,6 +56,23 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; marg
   display: flex; flex-direction: column; gap: 10px; }
 .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+/* colony list: its own narrow pane on the right on wide screens, under the plate otherwise */
+.listpane { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.listpane:not(:has(.tablewrap:not([hidden]))) { display: none; }
+.listpane h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.listpane h2 span { color: var(--muted); font-weight: 400; font-size: .8rem; }
+.listpane td { white-space: normal; }
+.gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+@media (min-width: 821px) and (max-width: 1199px) { .listpane { grid-column: 2; } }
+@media (min-width: 1200px) {
+  .grid { grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 290px); }
+  .grid:not(:has(.listpane .tablewrap:not([hidden]))) .result { grid-column: 2 / 4; }
+  .listpane { position: sticky; top: 12px; }
+  .listpane .tablewrap { max-height: 78vh; overflow: auto; }
+  /* narrow pane: detection score, runner-up and microscopy move into the row's hover text */
+  #tableWrap th:nth-child(n+4), #tableWrap td:nth-child(n+4), #edTableWrap th:nth-child(5), #edTableWrap td:nth-child(5) { display: none; }
+  .listpane th, .listpane td { padding: 6px 8px; }
+}
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 /* the photo drop is the heart of the page: accent border, tinted fill, icon */
 .drop { border: 2px dashed var(--accent); border-radius: 10px; padding: 28px 16px; text-align: center; cursor: pointer; display: flex; flex-direction: column; gap: 8px; align-items: center;
@@ -322,7 +339,10 @@ details.tips { margin-bottom: 20px; }
         </div>
         <div class="pp-toast" id="ppToast" role="status" hidden><i class="dot" aria-hidden="true"></i><span id="ppToastText"></span></div>
       </div>
-      <p class="note" id="zoomNote" hidden>Zoom with Ctrl+scroll (⌘+scroll on a Mac), a pinch, or + and −; drag to move around; 0 fits the whole plate. Click a row in the table to zoom to that colony.</p>
+      <p class="note" id="zoomNote" hidden>Zoom with Ctrl+scroll (⌘+scroll on a Mac), a pinch, or + and −; drag to move around; 0 fits the whole plate. Click a row in the colony list to zoom to that colony.</p>
+    </section>
+    <aside class="listpane" id="listPane" aria-label="Colony list">
+      <h2>Colonies <span>click a row to zoom</span></h2>
       <div class="tablewrap" id="tableWrap" hidden>
         <table>
           <thead><tr><th scope="col">#</th><th scope="col">Suggestion</th><th scope="col">Confidence</th><th scope="col">Detection score</th><th scope="col">Runner-up</th></tr></thead>
@@ -335,7 +355,7 @@ details.tips { margin-bottom: 20px; }
           <tbody id="edRows"></tbody>
         </table>
       </div>
-    </section>
+    </aside>
   </div>
 </div>
 
@@ -658,7 +678,9 @@ details.tips { margin-bottom: 20px; }
       const tr = document.createElement("tr"); tr.dataset.n = i + 1;
       const td = (v, cls) => { const x = document.createElement("td"); x.textContent = v; if (cls) x.className = cls; tr.append(x); };
       td(i + 1, "num"); td(col.genus === "uncertain" ? `uncertain (maybe ${col.best})` : col.genus);
+      const dot = document.createElement("i"); dot.className = "gdot"; dot.style.background = COLOURS[col.genus] || COLOURS.other; tr.children[1].prepend(dot);
       td(col.conf.toFixed(2), "num"); td(col.box[4].toFixed(2), "num"); td(`${col.second} ${col.secondP.toFixed(2)}`);
+      tr.title = `Detection score ${col.box[4].toFixed(2)} · runner-up ${col.second} ${col.secondP.toFixed(2)}`;
       return tr;
     }));
     ui.tableWrap.hidden = !colonies.length;
@@ -1095,6 +1117,7 @@ details.tips { margin-bottom: 20px; }
       td(b.n, "num"); td(b.taxon ? `${b.label} (${b.taxon})` : b.label);
       td(b.model ? `${b.model.label} ${b.model.conf.toFixed(2)}` : "—"); td(changesOf(b) || "—", changesOf(b) ? "changed" : "");
       td(b.microscopy ? "yes" : "");
+      if (b.microscopy) tr.title = "Confirmed by microscopy";
       return tr;
     });
     E.rows.replaceChildren(...rows); E.tableWrap.hidden = !rows.length;
