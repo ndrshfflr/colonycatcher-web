@@ -7,11 +7,11 @@
 <style>
 /* Layout: one working column. Controls on the left, the marked-up plate on the right; stacks on phones. */
 :root {
-  --bg: #f3f5f4;
+  --bg: #f2f4f8;
   --panel: #ffffff;
-  --fg: #17201d;
-  --muted: #5b6863;
-  --line: #d9dfdc;
+  --fg: #171c25;
+  --muted: #5a6575;
+  --line: #d8dee8;
   --accent: #1f6f5c;
   --accent-fg: #ffffff;
   --warn-bg: #fff4d6;
@@ -23,13 +23,13 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121816; --panel: #1a2220; --fg: #e6ece9; --muted: #9aa8a2; --line: #2c3834;
+    --bg: #0a0e14; --panel: #121820; --fg: #e6eaf0; --muted: #9aa5b3; --line: #232c39;
     --accent: #5cc0a3; --accent-fg: #0d1513; --warn-bg: #3a3014; --warn-fg: #f3d78a; --err: #ff8a7a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #121816; --panel: #1a2220; --fg: #e6ece9; --muted: #9aa8a2; --line: #2c3834;
+  --bg: #0a0e14; --panel: #121820; --fg: #e6eaf0; --muted: #9aa5b3; --line: #232c39;
   --accent: #5cc0a3; --accent-fg: #0d1513; --warn-bg: #3a3014; --warn-fg: #f3d78a; --err: #ff8a7a;
   color-scheme: dark;
 }
@@ -56,9 +56,14 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; marg
 .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.drop { border: 2px dashed var(--line); border-radius: 8px; padding: 22px 14px; text-align: center; cursor: pointer; display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.drop.over, .drop:focus-visible { border-color: var(--accent); outline: none; }
-.drop strong { font-family: var(--font-display); font-weight: 500; font-size: 1.05rem; }
+/* the photo drop is the heart of the page: accent border, tinted fill, icon */
+.drop { border: 2px dashed var(--accent); border-radius: 10px; padding: 28px 16px; text-align: center; cursor: pointer; display: flex; flex-direction: column; gap: 8px; align-items: center;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel)); transition: background .15s, border-style .15s; }
+.drop:hover { background: color-mix(in srgb, var(--accent) 15%, var(--panel)); }
+.drop.over, .drop:focus-visible { border-style: solid; background: color-mix(in srgb, var(--accent) 20%, var(--panel)); outline: none; }
+.drop .dropicon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-fg); }
+.drop .dropicon svg { width: 22px; height: 22px; }
+.drop strong { font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; }
 .drop span { color: var(--muted); font-size: 0.9rem; }
 button { font: inherit; font-weight: 500; border-radius: 7px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
@@ -83,6 +88,7 @@ input[type=number] { font: inherit; font-family: var(--font-data); padding: 7px 
 .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .empty { padding: 60px 20px; text-align: center; color: var(--muted); }
 .summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.summary:empty { display: none; } /* keeps the right pane level with the left one before a result */
 .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 0.9rem; }
 .chip b { font-family: var(--font-data); font-weight: 500; }
 .chip .dot { width: 10px; height: 10px; border-radius: 50%; }
@@ -102,6 +108,31 @@ label.check input { margin-top: 4px; accent-color: var(--accent); }
 .btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
 /* zoomable frame: #inner is sized fit × zoom, #stage scrolls */
 .frame { position: relative; }
+/* progress for a new photo sits on the plate itself: faded photo, a card on top, then a short note when done */
+.frame.dim #photo { opacity: .55; filter: saturate(.6); }
+.frame.dim #ov { visibility: hidden; }
+.frame.busy .stage { min-height: 240px; }
+.pp { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent); }
+.pp-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; width: min(300px, 100%);
+  box-shadow: 0 6px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 10px; }
+.pp-row { display: flex; align-items: center; gap: 10px; }
+.pp-msg { font-weight: 500; }
+.pp-sub { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.2em; }
+.pp-sub:empty { display: none; }
+.pp-bar { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.pp-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.pp-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); flex: none; animation: pp-rot .9s linear infinite; }
+@keyframes pp-rot { to { transform: rotate(360deg); } }
+.pp-card.err .pp-msg { color: var(--err); }
+.pp-card.err .pp-spin, .pp-card.err .pp-bar { display: none; }
+.pp-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 14px; font-size: .85rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.16);
+  display: flex; gap: 8px; align-items: center; max-width: calc(100% - 24px); transition: opacity .6s; pointer-events: none; }
+.pp-toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.pp-toast span { overflow: hidden; text-overflow: ellipsis; }
+.pp-toast.fade { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .pp-spin { animation: none; } .pp-toast { transition: none; } }
 .stage.viewing { max-height: 78vh; overflow: auto; overscroll-behavior: contain; }
 #inner { position: relative; margin: 0 auto; }
 #photo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
@@ -112,7 +143,28 @@ label.check input { margin-top: 4px; accent-color: var(--accent); }
 .stage.edit.adding #ov, .stage.edit.adding #ov .bx { cursor: crosshair; }
 .stage.space #ov, .stage.space #ov .bx { cursor: grab; }
 .stage.grabbing #ov, .stage.grabbing #ov .bx { cursor: grabbing; }
-.zoombar { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 9px;
+/* on the plate frame: plate actions (or editor tools) in the top right, zoom in the bottom right */
+.fbar { position: absolute; inset: 8px; z-index: 4; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 8px; pointer-events: none; }
+.fbar > * { pointer-events: auto; }
+.fgrp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; border-radius: 9px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.fgrp button { padding: 5px 10px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.fgrp button svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fgrp .seg button { border-radius: 0; }
+/* icon-only; a button's name slides out on hover or keyboard focus */
+.fgrp button { gap: 0; }
+.fgrp .lbl { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; vertical-align: middle; transition: max-width .2s ease, opacity .15s ease, margin .2s ease; }
+.fgrp button:hover .lbl, .fgrp button:focus-visible .lbl { max-width: 16em; opacity: 1; margin-left: 6px; }
+@media (hover: none) { .fgrp button:hover .lbl { max-width: 0; opacity: 0; margin-left: 0; } }
+/* zoom folds into a magnifier; it opens on hover, or on a tap/keyboard focus */
+.zoombar .zfold { display: inline-flex; align-items: center; gap: 4px; max-width: 0; opacity: 0; overflow: hidden; transition: max-width .2s ease, opacity .15s ease; }
+.zoombar:hover .zfold, .zoombar:focus-within .zfold { max-width: 20em; opacity: 1; }
+.zoombar .zicon { padding: 5px 8px; display: inline-flex; align-items: center; }
+.zoombar .zicon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .fgrp .lbl, .zoombar .zfold { transition: none; } }
+.empty .openbtn { margin-top: 12px; }
+.edbar:not(:has(.insp:not([hidden]))) { display: none; }
+.zoombar { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 9px;
   background: var(--panel); border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .zoombar button { padding: 5px 10px; font-size: 0.9rem; }
 .zoombar output { font-family: var(--font-data); font-size: 0.82rem; min-width: 5ch; text-align: center; }
@@ -156,6 +208,7 @@ tr.sel td { background: var(--bg); }
       <div class="step">
         <span class="stepname"><span class="stepnum">2. </span>Plate photo</span>
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a plate photo">
+          <i class="dropicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg></i>
           <strong>Drop a plate photo here</strong>
           <span>or click to choose a JPG or PNG. Photograph the plate from straight above.</span>
           <input type="file" id="file" accept="image/*" hidden>
@@ -170,22 +223,16 @@ tr.sel td { background: var(--bg); }
         <input type="number" id="litres" min="1" step="1" value="200"></label>
 
       <div class="step" id="corrStep">
-        <span class="stepname"><span class="stepnum">3. </span>Correct (optional)</span>
-        <button id="edStart" type="button" class="primary" hidden>Correct this plate</button>
         <div id="edPlate" class="step" hidden>
-          <label for="edSite">Building or site code
+          <span class="stepname">Correcting this plate</span>
+          <label for="edSite" hidden><!-- site code: hidden for now (user, 2026-12-02); still saved if a loaded file has one -->Building or site code
             <input type="text" id="edSite" autocomplete="off" placeholder="e.g. B04"></label>
           <label for="edSample">Sample ID
             <input type="text" id="edSample" autocomplete="off"></label>
           <label class="check"><input type="checkbox" id="edComplete"> Every colony on the plate has a box</label>
           <label class="check"><input type="checkbox" id="edReviewed"> I have checked every name</label>
-          <div class="btnrow">
-            <button id="edSave" type="button" class="primary">Save corrections</button>
-            <button id="edStop" type="button">Stop correcting</button>
-          </div>
           <p class="note" id="edSaveNote">Saves one .zip with the photo and your boxes, ready for retraining later. Keep it private, like the photos.</p>
         </div>
-        <button id="edOpen" type="button">Open saved corrections</button>
         <input type="file" id="edFile" accept=".zip,application/zip" hidden>
       </div>
 
@@ -200,13 +247,6 @@ tr.sel td { background: var(--bg); }
       <div class="summary" id="summary"></div>
       <div class="warn" id="warn" hidden></div>
       <div class="edbar" id="edBar" hidden>
-        <div class="tools">
-          <div class="seg" role="group" aria-label="Tool">
-            <button id="edSelect" type="button" aria-pressed="true">Select</button>
-            <button id="edAdd" type="button" aria-pressed="false">Add box</button>
-          </div>
-          <button id="edUndo" type="button" disabled>Undo</button>
-        </div>
         <div class="insp" id="insp" hidden>
           <div class="who"><b id="selName">Colony</b><span class="note" id="selModel"></span></div>
           <label for="selLabel">Name
@@ -220,17 +260,44 @@ tr.sel td { background: var(--bg); }
         <datalist id="taxa"></datalist>
       </div>
       <div class="frame">
-        <div class="stage" id="stage"><div class="empty" id="empty">The marked-up photo appears here, with each colony numbered and coloured by genus.</div>
+        <div class="stage" id="stage"><div class="empty" id="empty">The marked-up photo appears here, with each colony numbered and coloured by genus.<br><button type="button" class="openbtn" id="edOpenEmpty">Open saved corrections</button></div>
           <div id="view" hidden><div id="inner"><img id="photo" alt="Plate photo" draggable="false"><svg id="ov" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colony boxes on the plate photo"></svg></div></div></div>
-        <div class="zoombar" id="zoombar" role="group" aria-label="Zoom" hidden>
+        <div class="fbar" id="fbar" hidden>
+          <div class="fgrp" id="resultActions" role="group" aria-label="Plate actions" hidden>
+            <button id="edOpen" type="button" title="Open saved corrections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span class="lbl">Open saved corrections</span></button>
+            <button id="edStart" type="button" title="Correct this plate" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="lbl">Correct this plate</span></button>
+            <button id="saveImg" type="button" title="Save marked-up photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save marked-up photo</span></button>
+          </div>
+          <div class="fgrp" id="editActions" role="group" aria-label="Correcting" hidden>
+            <div class="seg" role="group" aria-label="Tool">
+              <button id="edSelect" type="button" title="Select" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 7 16 2.5-6.5L20 11Z"/></svg><span class="lbl">Select</span></button>
+              <button id="edAdd" type="button" title="Add box" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Add box</span></button>
+            </div>
+            <button id="edUndo" type="button" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span class="lbl">Undo</span></button>
+            <button id="edSave" type="button" title="Save corrections" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save corrections</span></button>
+            <button id="edStop" type="button" title="Stop correcting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="lbl">Stop correcting</span></button>
+          </div>
+        <div class="zoombar" id="zoombar" role="group" aria-label="Zoom">
+          <button type="button" class="zicon" id="zoomIcon" title="Zoom" aria-label="Zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+          <span class="zfold">
           <button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button>
           <output id="zoomVal" aria-live="polite">100%</output>
           <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
           <button id="zoomFit" type="button">Fit</button>
+          </span>
         </div>
+        </div>
+        <div class="pp" id="pp" hidden>
+          <div class="pp-card" id="ppCard" role="status" aria-live="polite">
+            <div class="pp-row"><i class="pp-spin" aria-hidden="true"></i><span class="pp-msg" id="ppMsg"></span></div>
+            <div class="pp-bar" aria-hidden="true"><i id="ppBar"></i></div>
+            <div class="pp-sub" id="ppSub"></div>
+            <button type="button" id="ppRetry" hidden>Choose another photo</button>
+          </div>
+        </div>
+        <div class="pp-toast" id="ppToast" role="status" hidden><i class="dot" aria-hidden="true"></i><span id="ppToastText"></span></div>
       </div>
       <p class="note" id="zoomNote" hidden>Zoom with Ctrl+scroll (⌘+scroll on a Mac), a pinch, or + and −; drag to move around; 0 fits the whole plate. Click a row in the table to zoom to that colony.</p>
-      <div class="btnrow" id="resultActions" hidden><button id="saveImg" type="button">Save marked-up photo</button></div>
       <div class="tablewrap" id="tableWrap" hidden>
         <table>
           <thead><tr><th scope="col">#</th><th scope="col">Suggestion</th><th scope="col">Confidence</th><th scope="col">Detection score</th><th scope="col">Runner-up</th></tr></thead>
@@ -265,6 +332,32 @@ tr.sel td { background: var(--bg); }
     if (frac != null) ui.bar.style.width = Math.round(frac * 100) + "%";
   };
   const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  // Progress for a new photo (or a saved-corrections file) is shown on the plate frame; everything else uses the status line.
+  const PP = { frame: null, box: $("pp"), card: $("ppCard"), msg: $("ppMsg"), bar: $("ppBar"), sub: $("ppSub"), retry: $("ppRetry"), toast: $("ppToast"), toastText: $("ppToastText"), timer: 0, on: false };
+  PP.frame = PP.box.parentElement;
+  function plateProgress(text, frac, sub) {
+    PP.on = true; clearTimeout(PP.timer); PP.toast.hidden = true;
+    PP.card.classList.remove("err"); PP.card.setAttribute("role", "status"); PP.retry.hidden = true;
+    PP.msg.textContent = text; if (frac != null) PP.bar.style.width = Math.round(frac * 100) + "%";
+    if (sub !== undefined) PP.sub.textContent = sub || "";
+    PP.box.hidden = false; PP.frame.classList.add("dim", "busy");
+  }
+  function plateDone(note) {
+    PP.on = false; PP.box.hidden = true; PP.frame.classList.remove("dim", "busy");
+    if (!note) return;
+    PP.toastText.textContent = note; PP.toast.classList.remove("fade"); PP.toast.hidden = false; clearTimeout(PP.timer);
+    PP.timer = setTimeout(() => { PP.toast.classList.add("fade"); PP.timer = setTimeout(() => { PP.toast.hidden = true; }, 700); }, 4000);
+  }
+  function plateError(title, detail, forCorrections) {
+    PP.retryCorr = !!forCorrections; PP.retry.textContent = forCorrections ? "Choose another file" : "Choose another photo";
+    PP.on = false; clearTimeout(PP.timer); PP.toast.hidden = true;
+    PP.card.classList.add("err"); PP.card.setAttribute("role", "alert");
+    PP.msg.textContent = title; PP.sub.textContent = detail || ""; PP.retry.hidden = false;
+    PP.box.hidden = false; PP.frame.classList.add("dim", "busy");
+  }
+  // while a photo is being analysed, steps go to the plate; slider re-runs keep using the status line
+  const progress = (text, frac, sub) => (PP.on ? plateProgress(text, frac, sub) : setStatus(sub ? `${text} ${sub}` : text, frac));
 
   // Class lists of the published classifiers, told apart by their number of outputs.
   const CLASS_SETS = {
@@ -467,7 +560,7 @@ tr.sel td { background: var(--bg); }
   async function analyse(img) {
     const { det, clf, cfg } = await loadModels();
     const W = img.width, H = img.height;
-    setStatus("Finding colonies…", 0.3); await tick();
+    progress("Finding colonies…", 0.3, ""); await tick();
     const full = canvasOf(W, H).getContext("2d"); full.drawImage(img, 0, 0);
     const px = { data: full.getImageData(0, 0, W, H).data, w: W, h: H };
     const s = cfg.det_size / Math.max(W, H), w = Math.floor(W * s), h = Math.floor(H * s);
@@ -496,7 +589,7 @@ tr.sel td { background: var(--bg); }
         chunk.forEach((_, j) => { for (let c = 0; c < nc; c++) acc[j][c] += p[j * nc + c] / 4; });
       }
       chunk.forEach((d, j) => last.cache.set(key(d), acc[j]));
-      if (todo.length > batch) setStatus(`Suggesting genera… ${Math.min(i + batch, todo.length)} of ${todo.length}`, 0.4 + 0.6 * Math.min(1, (i + batch) / todo.length));
+      if (PP.on || todo.length > batch) progress("Suggesting genera…", 0.4 + 0.6 * Math.min(1, (i + batch) / todo.length), `${Math.min(i + batch, todo.length)} of ${todo.length} colonies`);
       await tick();
     }
     return boxes.map((d) => last.cache.get(key(d)));
@@ -562,21 +655,32 @@ tr.sel td { background: var(--bg); }
     if (ed) stopEditing();
     busy = true;
     try {
-      setStatus("Reading the photo…", 0.01);
-      let img = source instanceof Blob ? await createImageBitmap(source, { imageOrientation: "from-image" }) : source;
+      setStatus("", 0);
+      last = null; clearResult(); // the previous plate's boxes, chips and table go
+      plateProgress("Reading the photo…", 0.05, "");
+      let img;
+      try { img = source instanceof Blob ? await createImageBitmap(source, { imageOrientation: "from-image" }) : source; }
+      catch (e) { hidePhoto(); throw new Error("the file is not a JPG or PNG the browser can read"); }
       const maxSide = 4032; // phone photo size; larger images are scaled down to save memory
       if (Math.max(img.width, img.height) > maxSide) { const k = maxSide / Math.max(img.width, img.height); img = scaled(img, Math.round(img.width * k), Math.round(img.height * k)); }
-      last = await analyse(img);
-      last.name = source && source.name ? source.name : "plate.jpg";
+      showPhoto(img); // the photo shows straight away, faded, under the progress card
+      // on phones the plate frame sits below the controls: bring it into view so the progress is seen
+      if (matchMedia("(max-width: 820px)").matches) PP.frame.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      const res = await analyse(img);
+      res.name = source && source.name ? source.name : "plate.jpg";
+      last = res;
       await render();
-      setStatus("Done. Move the sliders to adjust without re-running.", 1);
+      const n = last.colonies ? last.colonies.length : 0;
+      plateDone(`${n} ${n === 1 ? "colony" : "colonies"}. Move the sliders to adjust.`);
     } catch (e) {
       console.error(e);
-      setStatus("Could not analyse the photo: " + (e && e.message ? e.message : e) + ".", 0, true);
+      const why = e && e.message ? e.message : String(e);
+      plateError("Could not analyse the photo", why.charAt(0).toUpperCase() + why.slice(1) + ".");
     } finally { busy = false; }
   }
 
   ui.drop.addEventListener("click", () => ui.file.click());
+  PP.retry.addEventListener("click", () => (PP.retryCorr ? E.file : ui.file).click());
   ui.drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ui.file.click(); } });
   ui.file.addEventListener("change", () => { if (ui.file.files[0]) run(ui.file.files[0]); ui.file.value = ""; });
   ui.drop.addEventListener("dragover", (e) => { e.preventDefault(); ui.drop.classList.add("over"); });
@@ -612,7 +716,7 @@ tr.sel td { background: var(--bg); }
   // The photo and an SVG overlay sit in #inner, which is sized fit × zoom; #stage scrolls to pan.
   // Boxes are in the pixel space of the photo the model saw (V.W × V.H).
   const SVGNS = "http://www.w3.org/2000/svg";
-  const F = { stage: $("stage"), view: $("view"), inner: $("inner"), img: $("photo"), svg: $("ov"), bar: $("zoombar"),
+  const F = { stage: $("stage"), view: $("view"), inner: $("inner"), img: $("photo"), svg: $("ov"), bar: $("fbar"),
     zin: $("zoomIn"), zout: $("zoomOut"), zfit: $("zoomFit"), zval: $("zoomVal"), actions: $("resultActions"), saveImg: $("saveImg") };
   const V = { W: 0, H: 0, zoom: 1, fit: 0, photoOf: null, mode: null, sel: null, drag: null, space: false, hover: false };
   const UNKNOWN = "unknown";
@@ -628,11 +732,15 @@ tr.sel td { background: var(--bg); }
     F.view.hidden = false; F.bar.hidden = false; ui.empty.hidden = true; F.stage.classList.add("viewing");
     F.inner.style.width = "0px"; setZoom(1);
   }
+  function clearResult() { // keeps the photo; removes what was drawn and listed for it
+    V.sel = null; setViewMode(null); F.svg.replaceChildren(); F.actions.hidden = true; $("zoomNote").hidden = true;
+    ui.summary.replaceChildren(); ui.warn.hidden = true; ui.tableWrap.hidden = true; ui.rows.replaceChildren(); $("edStart").hidden = true;
+  }
   function hidePhoto() {
     V.photoOf = null; V.mode = null; V.sel = null; F.view.hidden = true; F.bar.hidden = true; F.actions.hidden = true; ui.empty.hidden = false; $("zoomNote").hidden = true;
     F.stage.classList.remove("viewing", "result", "edit"); F.svg.replaceChildren();
   }
-  function setViewMode(m) { V.mode = m; F.stage.classList.toggle("result", m === "result"); F.stage.classList.toggle("edit", m === "edit"); }
+  function setViewMode(m) { V.mode = m; $("editActions").hidden = m !== "edit"; F.stage.classList.toggle("result", m === "result"); F.stage.classList.toggle("edit", m === "edit"); }
 
   // Zoom 1 = the whole plate fits the frame; the top is twice the photo's own resolution.
   const zmax = () => Math.max(1, 2 * V.W / (V.fit || V.W));
@@ -903,7 +1011,7 @@ tr.sel td { background: var(--bg); }
     E.selLabel.replaceChildren(...[...ed.classes, UNKNOWN].map((k, i) => {
       const o = document.createElement("option"); o.value = k;
       o.textContent = (k === UNKNOWN ? "U  unknown" : (i + 1) + "  " + k); return o; }));
-    E.start.hidden = true; E.plate.hidden = false; E.bar.hidden = false;
+    E.start.hidden = true; E.plate.hidden = false; E.bar.hidden = false; clearTimeout(PP.timer); PP.toast.hidden = true;
     ui.tableWrap.hidden = true; ui.warn.hidden = true; F.actions.hidden = true; $("zoomNote").hidden = true;
     ui.score.disabled = true; ui.abstain.disabled = true;
     E.undo.disabled = true; setViewMode("edit"); setMode("select");
@@ -915,7 +1023,7 @@ tr.sel td { background: var(--bg); }
     ed = null;
     E.plate.hidden = true; E.bar.hidden = true; E.tableWrap.hidden = true;
     ui.score.disabled = false; ui.abstain.disabled = false;
-    E.stop.textContent = "Stop correcting"; delete E.stop.dataset.armed;
+    E.stop.title = E.stop.querySelector(".lbl").textContent = "Stop correcting"; delete E.stop.dataset.armed;
     if (last && last.colonies && !last.resumed) { E.start.hidden = false; render(); }
     else { last = null; hidePhoto(); ui.summary.replaceChildren(); ui.warn.hidden = true; E.start.hidden = true; setStatus(models ? "Drop a plate photo." : "Start by choosing the model files.", 0); }
   }
@@ -959,7 +1067,7 @@ tr.sel td { background: var(--bg); }
       return tr;
     });
     E.rows.replaceChildren(...rows); E.tableWrap.hidden = !rows.length;
-    E.save.textContent = nChanged ? `Save corrections (${nChanged} changed)` : "Save corrections";
+    E.save.title = E.save.querySelector(".lbl").textContent = nChanged ? `Save corrections (${nChanged} changed)` : "Save corrections";
   }
 
   function selectBox(n) {
@@ -1056,19 +1164,20 @@ tr.sel td { background: var(--bg); }
   E.rows.addEventListener("click", (e) => { const tr = e.target.closest("tr"); if (!tr) return; const n = +tr.dataset.n; selectBox(n); focusBox(findBox(n).box); });
   for (const inp of [E.site, E.sample, E.complete, E.reviewed]) inp.addEventListener("change", () => { if (ed) ed.dirty = true; });
   E.stop.addEventListener("click", () => {
-    if (ed && ed.dirty && !E.stop.dataset.armed) { E.stop.dataset.armed = "1"; E.stop.textContent = "Unsaved changes: click again to discard"; return; }
+    if (ed && ed.dirty && !E.stop.dataset.armed) { E.stop.dataset.armed = "1"; setStatus("Unsaved changes. Click Stop correcting again to discard them.", null, true); E.stop.title = E.stop.querySelector(".lbl").textContent = "Unsaved changes: click again to discard"; return; }
     stopEditing();
   });
   E.save.addEventListener("click", async () => {
     try {
       const blob = await exportZip(), name = zipName();
       await saveFile(name, blob);
-      ed.dirty = false; E.stop.textContent = "Stop correcting"; delete E.stop.dataset.armed;
+      ed.dirty = false; E.stop.title = E.stop.querySelector(".lbl").textContent = "Stop correcting"; delete E.stop.dataset.armed;
       setStatus(`Saved ${name}.`, 1);
     } catch (e) { saveError(e); }
   });
   E.open.addEventListener("click", () => E.file.click());
-  E.file.addEventListener("change", () => { const f = E.file.files[0]; E.file.value = ""; if (f) openCorrections(f).catch((e) => { console.error(e); setStatus("Could not open that file: " + (e && e.message ? e.message : e) + ".", 0, true); }); });
+  $("edOpenEmpty").addEventListener("click", () => E.file.click());
+  E.file.addEventListener("change", () => { const f = E.file.files[0]; E.file.value = ""; if (f) openCorrections(f).catch((e) => { console.error(e); const why = e && e.message ? e.message : String(e); plateError("Could not open that file", why.charAt(0).toUpperCase() + why.slice(1) + ".", true); setStatus("Could not open that file: " + why + ".", 0, true); }); });
   document.addEventListener("keydown", (e) => {
     if (!ed || e.target.closest("input, select, textarea")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
@@ -1116,7 +1225,7 @@ tr.sel td { background: var(--bg); }
   async function openCorrections(file) {
     if (ed && ed.dirty) { setStatus("Save your corrections or press Stop correcting before opening another file.", null, true); return; }
     if (ed) stopEditing();
-    setStatus("Opening saved corrections…", 0.3);
+    setStatus("", 0); plateProgress("Opening saved corrections…", 0.3, "");
     const files = await readZip(file), names = Object.keys(files).filter((n) => !n.startsWith("__MACOSX"));
     const annName = names.find((n) => /(^|\/)annotations\.json$/.test(n));
     if (!annName) throw new Error("it has no annotations.json");
@@ -1139,6 +1248,7 @@ tr.sel td { background: var(--bg); }
     ed.modelBoxes = ed.boxes.filter((b) => b.boxSource !== "user").length + (im.model_boxes_removed || 0);
     E.site.value = im.site_code || ""; E.sample.value = im.sample_id || ""; E.complete.checked = !!im.complete_labels; E.reviewed.checked = !!im.names_reviewed;
     enterEditUI();
+    plateDone(`${ed.boxes.length} ${ed.boxes.length === 1 ? "box" : "boxes"} opened for correcting.`);
     setStatus(`Opened ${file.name || "saved corrections"}: ${ed.boxes.length} boxes.`, 1);
   }
 
