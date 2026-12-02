@@ -37,9 +37,9 @@
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
 .wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 48px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 20px; }
 h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
-header p { margin: 0; color: var(--muted); max-width: 62ch; }
+@media (max-width: 480px) { h1 { font-size: 1.5rem; } .modelchip { padding: 5px 10px; } }
 /* compact model picker, top right, once a model is loaded */
 .modelbox { position: relative; margin-left: auto; align-self: center; }
 .modelchip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 0.88rem; }
@@ -47,7 +47,6 @@ header p { margin: 0; color: var(--muted); max-width: 62ch; }
 .modelpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(330px, calc(100vw - 32px)); box-sizing: border-box;
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.16);
   display: flex; flex-direction: column; gap: 10px; }
-@media (max-width: 820px) { header p { order: 2; flex-basis: 100%; } }
 .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -130,7 +129,6 @@ tr.sel td { background: var(--bg); }
 <div class="wrap">
   <header>
     <h1>ColonyCatcher</h1>
-    <p>Counts fungal colonies on a V8 agar plate photo and suggests a genus for each, or <i>Aspergillus fumigatus</i> with the species model. Everything runs in this browser tab, so the photo is never uploaded.</p>
     <div class="modelbox" id="modelBox" hidden>
       <button type="button" class="modelchip" id="modelChip" aria-expanded="false" aria-controls="modelPop"><i class="dot" aria-hidden="true"></i><span id="modelChipText">Model</span></button>
       <div class="modelpop" id="modelPop" role="dialog" aria-label="Model" hidden>
