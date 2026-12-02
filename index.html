@@ -50,6 +50,7 @@ header .modelbox { grid-column: 3; justify-self: end; }
 @media (max-width: 560px) { header { grid-template-columns: 1fr; gap: 4px; } header h1 { grid-column: 1; }
   header .modelbox { grid-column: 1; grid-row: 1; justify-self: end; } }
 h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
+h1 .ver { font-family: var(--font-body, inherit); font-size: .8rem; font-weight: 600; letter-spacing: .02em; color: var(--accent); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; vertical-align: middle; position: relative; top: -2px; }
 
 /* compact model picker, top right; grey dot until a model is loaded */
 .modelbox { position: relative; }
@@ -185,6 +186,13 @@ label.check input { margin-top: 4px; accent-color: var(--accent); }
 .fgrp .lbl { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; vertical-align: middle; transition: max-width .2s ease, opacity .15s ease, margin .2s ease; }
 .fgrp button:hover .lbl, .fgrp button:focus-visible .lbl { max-width: 16em; opacity: 1; margin-left: 6px; }
 @media (hover: none) { .fgrp button:hover .lbl { max-width: 0; opacity: 0; margin-left: 0; } }
+/* export menu, opened from the Export button on the plate */
+.expmenu { position: absolute; right: 8px; z-index: 7; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 2px; width: min(280px, calc(100% - 16px)); }
+.expmenu button { border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 7px; display: flex; flex-direction: column; gap: 1px; font-weight: 400; }
+.expmenu button:hover, .expmenu button:focus-visible { background: var(--bg); }
+.expmenu b { font-family: var(--font-display); font-weight: 500; }
+.expmenu span { font-size: .8rem; color: var(--muted); }
 /* save buttons always show their name */
 .fgrp button.full .lbl, .fgrp button.full:hover .lbl { max-width: 16em; opacity: 1; margin-left: 6px; }
 /* zoom folds into a magnifier; it opens on hover, or on a tap/keyboard focus */
@@ -194,6 +202,27 @@ label.check input { margin-top: 4px; accent-color: var(--accent); }
 .zoombar .zicon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 @media (prefers-reduced-motion: reduce) { .fgrp .lbl, .zoombar .zfold { transition: none; } }
 .empty .openbtn { margin-top: 12px; }
+/* plate list: the day's plates, the open one highlighted */
+.qlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; max-height: 360px; overflow-y: auto; }
+.qitem { display: flex; align-items: center; border-radius: 8px; border: 1px solid transparent; }
+.qitem:hover { background: var(--bg); }
+.qitem.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.qopen { flex: 1; min-width: 0; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 10px; align-items: center; padding: 6px 8px; border: 0; background: none; text-align: left; font-weight: 400; }
+.qthumb { grid-row: span 2; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--bg); border: 1px solid var(--line); display: block; }
+.qid { font-family: var(--font-data); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qst { font-size: .78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qitem.done .qst { color: var(--accent); }
+.qitem.err .qst { color: var(--err); }
+.qrm { flex: none; padding: 4px 9px; margin-right: 4px; border: 0; background: none; color: var(--muted); font-size: 1.05rem; line-height: 1; opacity: 0; }
+.qitem:hover .qrm, .qrm:focus-visible, .qrm[data-armed] { opacity: 1; }
+@media (hover: none) { .qrm { opacity: 1; } }
+.qrm[data-armed] { color: var(--err); font-size: .78rem; }
+.linkbtn { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; font-size: .85rem; font-weight: 400; }
+.expmenu .xrow { display: flex; gap: 6px; padding: 4px 10px 2px; }
+.expmenu .xrow button { flex: 1; align-items: center; border: 1px solid var(--line); padding: 6px 8px; font-weight: 500; font-size: .85rem; }
+.expmenu .xhint { font-size: .78rem; color: var(--muted); padding: 2px 10px 6px; }
+.expmenu .xall { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 2px; }
+.expmenu .xsec { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 6px 10px 2px; }
 .edbar:not(:has(.insp:not([hidden]))) { display: none; }
 .zoombar { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 9px;
   background: var(--panel); border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
@@ -298,7 +327,7 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
 
 <div class="wrap">
   <header>
-    <h1>ColonyCatcher</h1>
+    <h1>ColonyCatcher <span class="ver" title="Model version">v0.1</span></h1>
     <div class="modelbox" id="modelBox">
       <button type="button" class="modelchip off" id="modelChip" aria-expanded="false" aria-controls="modelPop"><i class="dot" aria-hidden="true"></i><span id="modelChipText">Model: not loaded</span></button>
       <div class="modelpop" id="modelPop" role="dialog" aria-label="Model" hidden>
@@ -326,12 +355,12 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
         <p class="note">Select <code>colonycatcher-detector.onnx</code> and one classifier: <code>colonycatcher-classifier.onnx</code> (genus) or <code>colonycatcher-classifier-species.onnx</code> (adds <i>A. fumigatus</i>). They are read by this browser only, and remembered here for next time.</p>
       </div>
       <div class="step">
-        <span class="stepname"><span class="stepnum">2. </span>Plate photo</span>
-        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a plate photo">
+        <span class="stepname"><span class="stepnum">2. </span>Plate photos</span>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose plate photos">
           <i class="dropicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg></i>
-          <strong>Drop a plate photo here</strong>
-          <span>or click to choose a JPG or PNG. Photograph the plate from straight above.</span>
-          <input type="file" id="file" accept="image/*" hidden>
+          <strong>Drop plate photos here</strong>
+          <span>or click to choose them. Add a whole day's plates at once, or a saved .zip to carry on.</span>
+          <input type="file" id="file" accept="image/*,.zip,application/zip" multiple hidden>
         </div>
       </div>
 
@@ -343,17 +372,19 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
         <input type="number" id="litres" min="1" step="1" value="200"></label>
 
       <div class="step" id="corrStep">
+        <div class="step" id="queueStep" hidden>
+          <div class="row"><span class="stepname">Plates</span><span class="pill" id="qCount"></span></div>
+          <ol class="qlist" id="qList" aria-label="Plates"></ol>
+          <button type="button" class="linkbtn" id="qClear" hidden>Remove saved plates from the list</button>
+        </div>
         <div id="edPlate" class="step" hidden>
-          <span class="stepname">Correcting this plate</span>
           <label for="edSite" hidden><!-- site code: hidden for now (user, 2026-12-02); still saved if a loaded file has one -->Building or site code
             <input type="text" id="edSite" autocomplete="off" placeholder="e.g. B04"></label>
-          <label for="edSample">Sample ID
+          <label for="edSample">Sample ID of this plate
             <input type="text" id="edSample" autocomplete="off"></label>
-          <label class="check"><input type="checkbox" id="edComplete"> Every colony on the plate has a box</label>
-          <label class="check"><input type="checkbox" id="edReviewed"> I have checked every name</label>
-          <p class="note" id="edSaveNote">Saves one .zip with the photo and your boxes, ready for retraining later. Keep it private, like the photos.</p>
+          <p class="note" id="edSaveNote">Press Plate checked when every colony has a box and every name is right. Plates stay in this browser until you save them with Save.</p>
         </div>
-        <input type="file" id="edFile" accept=".zip,application/zip" hidden>
+        <input type="file" id="edFile" accept=".zip,application/zip" multiple hidden>
       </div>
 
       <div>
@@ -380,13 +411,14 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
         <datalist id="taxa"></datalist>
       </div>
       <div class="frame">
-        <div class="stage" id="stage"><div class="empty" id="empty">The marked-up photo appears here, with each colony numbered and coloured by genus.<br><button type="button" class="openbtn" id="edOpenEmpty">Open saved corrections</button></div>
+        <div class="stage" id="stage"><div class="empty" id="empty">Each plate opens here, ready to check, with every colony numbered and coloured by genus.<br><button type="button" class="openbtn" id="edOpenEmpty">Open saved corrections</button></div>
           <div id="view" hidden><div id="inner"><img id="photo" alt="Plate photo" draggable="false"><svg id="ov" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colony boxes on the plate photo"></svg></div></div></div>
         <div class="fbar" id="fbar" hidden>
           <div class="fgrp" id="resultActions" role="group" aria-label="Plate actions" hidden>
             <button id="edOpen" type="button" title="Open saved corrections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span class="lbl">Open saved corrections</span></button>
             <button id="edStart" type="button" title="Correct this plate" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="lbl">Correct this plate</span></button>
             <button id="saveImg" type="button" title="Save marked-up photo" class="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save marked-up photo</span></button>
+            <button type="button" class="full" data-export-menu aria-haspopup="menu" aria-expanded="false" title="Export results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg><span class="lbl">Export</span></button>
           </div>
           <div class="fgrp" id="editActions" role="group" aria-label="Correcting" hidden>
             <div class="seg" role="group" aria-label="Tool">
@@ -394,8 +426,8 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
               <button id="edAdd" type="button" title="Add box" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Add box</span></button>
             </div>
             <button id="edUndo" type="button" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span class="lbl">Undo</span></button>
-            <button id="edSave" type="button" title="Save corrections" class="primary full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save corrections</span></button>
-            <button id="edStop" type="button" title="Stop correcting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="lbl">Stop correcting</span></button>
+            <button id="edSave" type="button" class="full" data-export-menu aria-haspopup="menu" aria-expanded="false" title="Save corrections or a report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="lbl">Save</span></button>
+            <button id="edCheck" type="button" class="primary full" title="Plate checked (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span class="lbl">Plate checked</span></button>
           </div>
         <div class="zoombar" id="zoombar" role="group" aria-label="Zoom">
           <button type="button" class="zicon" id="zoomIcon" title="Zoom" aria-label="Zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
@@ -416,6 +448,19 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
           </div>
         </div>
         <div class="boxtip" id="boxTip" role="tooltip" hidden></div>
+        <div class="expmenu" id="expMenu" role="menu" aria-label="Save" hidden>
+          <span class="xsec">For retraining</span>
+          <button type="button" role="menuitem" data-export="zip"><b>Corrections</b><span id="xZipNote">Checked plates in one .zip</span></button>
+          <span class="xsec">Report, this plate</span>
+          <div class="xrow"><button type="button" role="menuitem" data-export="p-xlsx">Excel</button><button type="button" role="menuitem" data-export="p-docx">Word</button><button type="button" role="menuitem" data-export="p-pdf">PDF</button></div>
+          <span class="xhint">Details, species with CFU, the marked-up photo and every colony</span>
+          <button type="button" role="menuitem" data-export="jpg"><b>Marked-up photo</b><span>This plate as a JPG with the numbered boxes</span></button>
+          <div class="xall" id="xAll">
+            <span class="xsec" id="xAllHead">Species list, all plates</span>
+            <div class="xrow"><button type="button" role="menuitem" data-export="a-xlsx">Excel</button><button type="button" role="menuitem" data-export="a-docx">Word</button><button type="button" role="menuitem" data-export="a-pdf">PDF</button></div>
+            <span class="xhint">CFU per plate: species in rows, plates in columns</span>
+          </div>
+        </div>
         <div class="pp-toast" id="ppToast" role="status" hidden><i class="dot" aria-hidden="true"></i><span id="ppToastText"></span></div>
       </div>
       <p class="note" id="zoomNote" hidden>Zoom with Ctrl+scroll (⌘+scroll on a Mac), a pinch, or + and −; drag to move around; 0 fits the whole plate. Click a row in the colony list to zoom to that colony.</p>
@@ -457,7 +502,7 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
       </div>
     </aside>
   </div>
-  <footer class="credit"><p>Built by <a href="https://www.linkedin.com/in/pietershiffler/" target="_blank" rel="noopener">PSC</a></p>
+  <footer class="credit"><p>crafted by <a href="https://www.linkedin.com/in/pietershiffler/" target="_blank" rel="noopener">Pieter Shiffler Carpentier</a></p>
     <p class="about">ColonyCatcher counts the colonies on a photo of an agar plate and suggests which fungus each one is. The current models know the most common indoor genera (<i>Penicillium</i>, <i>Cladosporium</i>, <i>Aspergillus</i>, sterile mycelium and yeasts) and can pick out <i>A. fumigatus</i>; more indoor fungi will be added as the models grow. In testing, counts were on average within about 3 colonies of a manual count, and confident suggestions were right about three times in four. Very crowded plates tend to be undercounted. Suggestions are a decision aid; confirm by microscopy.</p></footer>
 </div>
 
@@ -497,6 +542,8 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     status: $("status"), bar: $("bar"), empty: $("empty"), summary: $("summary"), warn: $("warn"),
     rows: $("rows"), tableWrap: $("tableWrap") };
   let models = null, last = null, busy = false, ed = null; // ed: correction editor state
+  // the day's plates: each one is counted in the background, then opens ready to check. cur = the open plate, working = the one being counted
+  let plates = [], cur = null, working = null;
   // Go deeper state: the colony in the panel, its answers, and answers kept for other colonies on this plate
   const dp = { n: null, st: {}, genus: "", tab: "colony", pick: null, auto: {}, micTouched: false, store: new Map() };
 
@@ -505,6 +552,9 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     if (frac != null) ui.bar.style.width = Math.round(frac * 100) + "%";
   };
   const tick = () => new Promise((r) => setTimeout(r, 0));
+  // one model run at a time: background counting and a hand-drawn box can ask at the same moment
+  let modelQueue = Promise.resolve();
+  const runModel = (session, feeds) => { const r = modelQueue.then(() => session.run(feeds)); modelQueue = r.catch(() => {}); return r; };
 
   // Progress for a new photo (or a saved-corrections file) is shown on the plate frame; everything else uses the status line.
   const PP = { frame: null, box: $("pp"), card: $("ppCard"), msg: $("ppMsg"), bar: $("ppBar"), sub: $("ppSub"), retry: $("ppRetry"), toast: $("ppToast"), toastText: $("ppToastText"), timer: 0, on: false };
@@ -530,7 +580,10 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     PP.box.hidden = false; PP.frame.classList.add("dim", "busy");
   }
   // while a photo is being analysed, steps go to the plate; slider re-runs keep using the status line
-  const progress = (text, frac, sub) => (PP.on ? plateProgress(text, frac, sub) : setStatus(sub ? `${text} ${sub}` : text, frac));
+  const progress = (text, frac, sub) => {
+    if (working) { working.prog = sub ? `${text} ${sub}` : text; qStatus(working); if (cur === working) plateProgress(text, frac, sub); return; }
+    return PP.on ? plateProgress(text, frac, sub) : setStatus(sub ? `${text} ${sub}` : text, frac);
+  };
 
   // Class lists of the published classifiers, told apart by their number of outputs.
   const CLASS_SETS = {
@@ -539,11 +592,13 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
   const CFG = { det_size: 768, clf_size: 224, classes: CLASS_SETS[6] };
 
   // Model bytes are kept in this browser's IndexedDB so they only need choosing once.
-  const DB = "colonycatcher", STORE = "models";
+  const DB = "colonycatcher", STORE = "models", PSTORE = "plates";
   function idb() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open(DB, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      const r = indexedDB.open(DB, 2);
+      r.onupgradeneeded = () => { const db = r.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+        if (!db.objectStoreNames.contains(PSTORE)) db.createObjectStore(PSTORE, { keyPath: "id" }); };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     });
   }
@@ -572,7 +627,8 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     models = { det, clf, cfg: { ...CFG, classes } };
     ui.modelState.textContent = n === 7 ? "ready: species" : "ready: genus"; ui.modelState.classList.add("ok");
     updateModelUI();
-    setStatus("Model ready. Drop a plate photo.", 1);
+    setStatus(plates.length ? "Model ready." : "Model ready. Drop plate photos.", 1);
+    pump();
   }
 
   async function chooseModels(files) {
@@ -738,7 +794,7 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     const px = { data: full.getImageData(0, 0, W, H).data, w: W, h: H };
     const s = cfg.det_size / Math.max(W, H), w = Math.floor(W * s), h = Math.floor(H * s);
     const input = resizeRGBA(px.data, W, range(0, W), range(0, H), w, h);
-    const o = await det.run({ image: new ort.Tensor("float32", input, [3, h, w]) });
+    const o = await runModel(det, { image: new ort.Tensor("float32", input, [3, h, w]) });
     const B = o.boxes.data, S = o.scores.data, raw = [];
     for (let i = 0; i < S.length; i++) raw.push([B[4 * i] / s, B[4 * i + 1] / s, B[4 * i + 2] / s, B[4 * i + 3] / s, S[i]]);
     const disc = findDisc(img);
@@ -748,24 +804,24 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
   }
 
   // Genus probabilities for each box (4 rotations averaged), cached so slider moves only classify new boxes.
-  async function classifyBoxes(boxes) {
+  async function classifyBoxes(boxes, res = last, report = true) {
     const { clf, cfg } = models, key = (d) => d.slice(0, 4).map((v) => v.toFixed(1)).join(",");
-    const todo = boxes.filter((d) => !last.cache.has(key(d)));
+    const todo = boxes.filter((d) => !res.cache.has(key(d)));
     const size = cfg.clf_size, n = size * size * 3, nc = cfg.classes.length, batch = 8;
     for (let i = 0; i < todo.length; i += batch) {
-      const chunk = todo.slice(i, i + batch), crops = chunk.map((d) => cropCHW(ensurePx(), d, size));
+      const chunk = todo.slice(i, i + batch), crops = chunk.map((d) => cropCHW(ensurePx(res), d, size));
       const acc = chunk.map(() => new Float32Array(nc));
       for (let k = 0; k < 4; k++) {
         const x = new Float32Array(chunk.length * n);
         crops.forEach((c, j) => x.set(rot90(c, size, k), j * n));
-        const p = (await clf.run({ crops: new ort.Tensor("float32", x, [chunk.length, 3, size, size]) })).probs.data;
+        const p = (await runModel(clf, { crops: new ort.Tensor("float32", x, [chunk.length, 3, size, size]) })).probs.data;
         chunk.forEach((_, j) => { for (let c = 0; c < nc; c++) acc[j][c] += p[j * nc + c] / 4; });
       }
-      chunk.forEach((d, j) => last.cache.set(key(d), acc[j]));
-      if (PP.on || todo.length > batch) progress("Suggesting genera…", 0.4 + 0.6 * Math.min(1, (i + batch) / todo.length), `${Math.min(i + batch, todo.length)} of ${todo.length} colonies`);
+      chunk.forEach((d, j) => res.cache.set(key(d), acc[j]));
+      if (report && (PP.on || working || todo.length > batch)) progress("Suggesting genera…", 0.4 + 0.6 * Math.min(1, (i + batch) / todo.length), `${Math.min(i + batch, todo.length)} of ${todo.length} colonies`);
       await tick();
     }
-    return boxes.map((d) => last.cache.get(key(d)));
+    return boxes.map((d) => res.cache.get(key(d)));
   }
 
   let renderSeq = 0;
@@ -822,7 +878,8 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     };
     chip("Colonies", labels.length, null, "total");
     // CFU/m³ chip left out for now (user, 2026-12-02)
-    [...classes, unknownName].forEach((k) => { if (counts[k]) chip(cap(k), counts[k], COLOURS[k] || COLOURS.uncertain); });
+    // most colonies first; ties keep the model's class order (sort is stable)
+    [...classes, unknownName].filter((k) => counts[k]).sort((x, y) => counts[y] - counts[x]).forEach((k) => chip(cap(k), counts[k], COLOURS[k] || COLOURS.uncertain));
   }
 
   async function run(source) {
@@ -859,10 +916,10 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
   ui.drop.addEventListener("click", () => ui.file.click());
   PP.retry.addEventListener("click", () => (PP.retryCorr ? E.file : ui.file).click());
   ui.drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ui.file.click(); } });
-  ui.file.addEventListener("change", () => { if (ui.file.files[0]) run(ui.file.files[0]); ui.file.value = ""; });
+  ui.file.addEventListener("change", () => { const f = [...ui.file.files]; ui.file.value = ""; addFiles(f); });
   ui.drop.addEventListener("dragover", (e) => { e.preventDefault(); ui.drop.classList.add("over"); });
   ui.drop.addEventListener("dragleave", () => ui.drop.classList.remove("over"));
-  ui.drop.addEventListener("drop", (e) => { e.preventDefault(); ui.drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) run(f); });
+  ui.drop.addEventListener("drop", (e) => { e.preventDefault(); ui.drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); });
   ui.pickModel.addEventListener("click", () => ui.modelFiles.click());
 
   // The chip in the top right is always there. Before a model is loaded step 1 also shows in full; afterwards it folds away.
@@ -884,9 +941,9 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
   document.addEventListener("pointerdown", (e) => { if (!M.pop.hidden && !M.box.contains(e.target)) showModelPop(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !M.pop.hidden) { showModelPop(false); M.chip.focus(); } });
   ui.modelFiles.addEventListener("change", () => { if (ui.modelFiles.files.length) chooseModels(ui.modelFiles.files); ui.modelFiles.value = ""; });
-  restoreModels();
+  restoreModels(); restorePlates();
   for (const [inp, out] of [[ui.score, "scoreOut"], [ui.abstain, "abstainOut"]]) {
-    inp.addEventListener("input", () => { $(out).textContent = (+inp.value).toFixed(2); render(); });
+    inp.addEventListener("input", () => { $(out).textContent = (+inp.value).toFixed(2); if (plates.length) slidersChanged(); else render(); });
   }
   ui.litres.addEventListener("input", () => (ed ? edRefresh() : render()));
   // ---------- zoomable photo frame, shared by the result view and the editor ----------
@@ -1155,8 +1212,8 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
   window.addEventListener("blur", () => { V.space = false; F.stage.classList.remove("space"); });
 
   // ---------- correction editor ----------
-  const E = { start: $("edStart"), plate: $("edPlate"), site: $("edSite"), sample: $("edSample"), complete: $("edComplete"), reviewed: $("edReviewed"),
-    save: $("edSave"), stop: $("edStop"), saveNote: $("edSaveNote"), open: $("edOpen"), file: $("edFile"), bar: $("edBar"), sel: $("edSelect"), add: $("edAdd"),
+  const E = { start: $("edStart"), plate: $("edPlate"), site: $("edSite"), sample: $("edSample"),
+    save: $("edSave"), check: $("edCheck"), saveNote: $("edSaveNote"), open: $("edOpen"), file: $("edFile"), bar: $("edBar"), sel: $("edSelect"), add: $("edAdd"),
     undo: $("edUndo"), insp: $("insp"), selName: $("selName"), selModel: $("selModel"),
     selLabel: $("selLabel"), selTaxon: $("selTaxon"), selMic: $("selMic"), selDel: $("selDel"), rows: $("edRows"), tableWrap: $("edTableWrap"), taxa: $("taxa") };
   const TAXA = ["Alternaria", "Aspergillus", "Aspergillus fumigatus", "Aspergillus niger", "Aspergillus penicillioides", "Aspergillus versicolor",
@@ -1189,12 +1246,12 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     ed.dirty = true; edRefresh();
   }
 
-  function ensurePx() {
-    if (!last.px) {
-      const g = canvasOf(last.img.width, last.img.height).getContext("2d"); g.drawImage(last.img, 0, 0);
-      last.px = { data: g.getImageData(0, 0, last.img.width, last.img.height).data, w: last.img.width, h: last.img.height };
+  function ensurePx(res = last) {
+    if (!res.px) {
+      const g = canvasOf(res.img.width, res.img.height).getContext("2d"); g.drawImage(res.img, 0, 0);
+      res.px = { data: g.getImageData(0, 0, res.img.width, res.img.height).data, w: res.img.width, h: res.img.height };
     }
-    return last.px;
+    return res.px;
   }
   // The model can suggest a name for a hand-drawn box when the loaded classifier uses the same names.
   const canSuggest = () => models && ed && models.cfg.classes.join("|") === ed.classes.join("|");
@@ -1212,7 +1269,6 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
       boxSource: "model", model: { label: c.best, conf: c.conf }, microscopy: false }));
     ed.next = ed.boxes.length + 1; ed.modelBoxes = ed.boxes.length;
     E.site.value = ""; E.sample.value = (last.name || "").replace(/\.[^.]+$/, "");
-    E.complete.checked = false; E.reviewed.checked = false;
     enterEditUI();
   }
 
@@ -1223,7 +1279,6 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
       o.textContent = (k === UNKNOWN ? "U  Unknown" : (i + 1) + "  " + cap(k)); return o; }));
     E.start.hidden = true; E.plate.hidden = false; E.bar.hidden = false; clearTimeout(PP.timer); PP.toast.hidden = true;
     ui.tableWrap.hidden = true; ui.warn.hidden = true; F.actions.hidden = true; $("zoomNote").hidden = true;
-    ui.score.disabled = true; ui.abstain.disabled = true;
     E.undo.disabled = true; setViewMode("edit"); setMode("select");
     setStatus("Correcting. Your changes stay in this tab until you save them.", 1);
     edRefresh();
@@ -1233,7 +1288,6 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     ed = null; resetDeeper();
     E.plate.hidden = true; E.bar.hidden = true; E.tableWrap.hidden = true;
     ui.score.disabled = false; ui.abstain.disabled = false;
-    E.stop.title = E.stop.querySelector(".lbl").textContent = "Stop correcting"; delete E.stop.dataset.armed;
     if (last && last.colonies && !last.resumed) { E.start.hidden = false; render(); }
     else { last = null; hidePhoto(); ui.summary.replaceChildren(); ui.warn.hidden = true; E.start.hidden = true; setStatus(models ? "Drop a plate photo." : "Start by choosing the model files.", 0); }
   }
@@ -1255,7 +1309,6 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     if (!ed) return;
     drawOverlay();
     showSummary(ed.boxes.map((b) => b.label), ed.classes, UNKNOWN);
-    const nChanged = ed.boxes.filter((b) => changesOf(b)).length + removedCount();
     const warn = [];
     if (!ed.boxes.length) warn.push("No boxes on this plate. Use Add box to draw each colony.");
     ui.warn.textContent = warn.join(" "); ui.warn.hidden = !warn.length;
@@ -1279,7 +1332,7 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
       return tr;
     });
     E.rows.replaceChildren(...rows); E.tableWrap.hidden = !rows.length;
-    E.save.title = E.save.querySelector(".lbl").textContent = nChanged ? `Save corrections (${nChanged} changed)` : "Save corrections";
+    if (cur) { qStatus(cur); schedulePersist(); }
   }
 
   function selectBox(n) {
@@ -1307,8 +1360,10 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     ed.boxes.push(b); ed.sel = b.n; remember(before); edRefresh();
     if (canSuggest()) { // let the classifier suggest a name for the new colony
       try {
-        ensurePx();
-        const [p] = await classifyBoxes([[...b.box, 1]]); const top = [...p.keys()].sort((i, j) => p[j] - p[i])[0];
+        const res = last; ensurePx(res);
+        const [p] = await classifyBoxes([[...b.box, 1]], res, false);
+        if (last !== res) return; // another plate was opened meanwhile
+        const top = [...p.keys()].sort((i, j) => p[j] - p[i])[0];
         b.model = { label: ed.classes[top], conf: p[top] };
         if (b.labelSource === "none" && p[top] >= +ui.abstain.value) { b.label = ed.classes[top]; b.labelSource = "model"; }
         edRefresh();
@@ -1377,94 +1432,92 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
   $("selDeep").addEventListener("click", () => { if (ed && ed.sel != null) openDeeper(ed.sel); });
   E.rows.addEventListener("click", (e) => { const d = e.target.closest(".dpbtn"); if (d) { openDeeper(+d.dataset.deep); return; }
     const tr = e.target.closest("tr"); if (!tr) return; const n = +tr.dataset.n; selectBox(n); focusBox(findBox(n).box); });
-  for (const inp of [E.site, E.sample, E.complete, E.reviewed]) inp.addEventListener("change", () => { if (ed) ed.dirty = true; });
-  E.stop.addEventListener("click", () => {
-    if (ed && ed.dirty && !E.stop.dataset.armed) { E.stop.dataset.armed = "1"; setStatus("Unsaved changes. Click Stop correcting again to discard them.", null, true); E.stop.title = E.stop.querySelector(".lbl").textContent = "Unsaved changes: click again to discard"; return; }
-    stopEditing();
-  });
-  E.save.addEventListener("click", async () => {
-    try {
-      const blob = await exportZip(), name = zipName();
-      await saveFile(name, blob);
-      ed.dirty = false; E.stop.title = E.stop.querySelector(".lbl").textContent = "Stop correcting"; delete E.stop.dataset.armed;
-      setStatus(`Saved ${name}.`, 1);
-    } catch (e) { saveError(e); }
-  });
+  for (const inp of [E.site, E.sample]) inp.addEventListener("input", () => { if (!ed) return; ed.dirty = true; if (cur && cur.edit) { cur.edit.sample = E.sample.value.trim(); cur.edit.site = E.site.value.trim(); qStatus(cur); schedulePersist(); } });
+  E.check.addEventListener("click", checkPlate);
   E.open.addEventListener("click", () => E.file.click());
   $("edOpenEmpty").addEventListener("click", () => E.file.click());
-  E.file.addEventListener("change", () => { const f = E.file.files[0]; E.file.value = ""; if (f) openCorrections(f).catch((e) => { console.error(e); const why = e && e.message ? e.message : String(e); plateError("Could not open that file", why.charAt(0).toUpperCase() + why.slice(1) + ".", true); setStatus("Could not open that file: " + why + ".", 0, true); }); });
+  E.file.addEventListener("change", () => { const f = [...E.file.files]; E.file.value = ""; addFiles(f); });
   document.addEventListener("keydown", (e) => {
     if (!ed || e.target.closest("input, select, textarea, #deeper")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Enter") { if (!e.target.closest("button, a, summary")) { e.preventDefault(); checkPlate(); } return; }
     if (e.key === "Escape") { if (ed.mode === "add") setMode("select"); else selectBox(null); }
     else if (e.key.toLowerCase() === "a") setMode(ed.mode === "add" ? "select" : "add");
     else if (ed.sel != null && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); deleteBox(ed.sel); }
     else if (ed.sel != null && e.key.toLowerCase() === "u") setLabel(ed.sel, UNKNOWN);
     else if (ed.sel != null && /^[1-9]$/.test(e.key)) { const label = ed.classes[+e.key - 1]; if (label) setLabel(ed.sel, label); }
   });
-  window.addEventListener("beforeunload", (e) => { if (ed && ed.dirty) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", (e) => { syncCur(); if (plates.some((p) => p.checked && !p.saved)) { e.preventDefault(); e.returnValue = ""; } });
 
-  // ---- saving: one zip with annotations.json (COCO, read by colonycatcher's load_coco) and images/<name>.jpg ----
-  const stemOf = () => (E.sample.value.trim() || (last.name || "plate").replace(/\.[^.]+$/, "")).replace(/[^\w.-]+/g, "_");
-  const zipName = () => `${stemOf()}-corrections.zip`;
-
-  async function exportZip() {
-    if (!ed) throw new Error("nothing to save");
-    if (!last.jpeg) {
-      const c = canvasOf(ed.W, ed.H); c.getContext("2d").drawImage(last.img, 0, 0);
-      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.95));
-      last.jpeg = new Uint8Array(await blob.arrayBuffer());
-    }
-    const imgName = `images/${stemOf()}.jpg`;
-    const cats = ed.classes.map((name, i) => ({ id: i + 1, name }));
-    const r1 = (v) => Math.round(v * 10) / 10;
-    const coco = {
-      info: { description: "ColonyCatcher plate corrections", version: "1", date_created: new Date().toISOString(),
-        model_classes: ed.classes.length === 7 ? "species" : "genus" },
-      images: [{ id: 1, file_name: imgName, width: ed.W, height: ed.H, site_code: E.site.value.trim() || null, sample_id: E.sample.value.trim() || null,
-        complete_labels: E.complete.checked, names_reviewed: E.reviewed.checked, model_boxes_removed: removedCount(), source_file: last.name || null }],
-      categories: cats,
-      annotations: [...ed.boxes].sort((a, b) => a.n - b.n).map((b, i) => {
+  // ---- saving: one zip with annotations.json (COCO, read by colonycatcher's load_coco) and images/<sample>.jpg per plate ----
+  const removedOf = (e) => Math.max(0, e.modelBoxes - e.boxes.filter((b) => b.boxSource !== "user").length);
+  async function jpegOf(p) { // the photo as the model saw it, without EXIF turns, so the boxes line up
+    if (p.res.jpeg) return p.res.jpeg;
+    const own = !p.res.img, img = p.res.img || await decodePhoto(p.blob);
+    const c = canvasOf(img.width, img.height); c.getContext("2d").drawImage(img, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.95));
+    if (own && img.close) img.close();
+    return (p.res.jpeg = new Uint8Array(await blob.arrayBuffer()));
+  }
+  async function batchZip(list) {
+    const enc = new TextEncoder(), files = [], images = [], annotations = [], used = new Set(), cats = [];
+    list.forEach((p) => p.edit.classes.forEach((c) => { if (!cats.includes(c)) cats.push(c); }));
+    const kinds = new Set(list.map((p) => p.edit.classes.length === 7 ? "species" : "genus")), r1 = (v) => Math.round(v * 10) / 10;
+    for (const [i, p] of list.entries()) {
+      const e = p.edit, base = sampleOf(p).replace(/[^\w.-]+/g, "_") || "plate";
+      let name = base, k = 2; while (used.has(name)) name = `${base}_${k++}`; used.add(name);
+      const file = `images/${name}.jpg`;
+      files.push({ name: file, data: await jpegOf(p) });
+      images.push({ id: i + 1, file_name: file, width: e.W, height: e.H, site_code: e.site || null, sample_id: e.sample || null,
+        complete_labels: !!p.checked, names_reviewed: !!p.checked, plate_checked: !!p.checked, model_boxes_removed: removedOf(e), source_file: p.name || null,
+        model_classes: e.classes.length === 7 ? "species" : "genus" });
+      [...e.boxes].sort((a, b) => a.n - b.n).forEach((b) => {
         const [x0, y0, x1, y1] = b.box;
-        return { id: i + 1, image_id: 1, bbox: [r1(x0), r1(y0), r1(x1 - x0), r1(y1 - y0)], area: Math.round((x1 - x0) * (y1 - y0)), iscrowd: 0,
-          category_id: b.label === UNKNOWN ? 0 : ed.classes.indexOf(b.label) + 1, number: b.n, taxon: b.taxon || null,
+        annotations.push({ id: annotations.length + 1, image_id: i + 1, bbox: [r1(x0), r1(y0), r1(x1 - x0), r1(y1 - y0)], area: Math.round((x1 - x0) * (y1 - y0)), iscrowd: 0,
+          category_id: b.label === UNKNOWN ? 0 : cats.indexOf(b.label) + 1, number: b.n, taxon: b.taxon || null,
           label_source: b.labelSource, box_source: b.boxSource, microscopy: !!b.microscopy, mouldbuster: b.mb || null,
           model_label: b.model ? b.model.label : null, model_confidence: b.model ? Math.round(b.model.conf * 1000) / 1000 : null,
-          detection_score: b.score != null ? Math.round(b.score * 1000) / 1000 : null };
-      }) };
-    const enc = new TextEncoder();
-    return makeZip([{ name: "annotations.json", data: enc.encode(JSON.stringify(coco, null, 1)) }, { name: imgName, data: last.jpeg }]);
+          detection_score: b.score != null ? Math.round(b.score * 1000) / 1000 : null });
+      });
+    }
+    const coco = { info: { description: "ColonyCatcher plate corrections", version: "2", date_created: new Date().toISOString(),
+        model_classes: kinds.size === 1 ? [...kinds][0] : "mixed", plates: list.length },
+      images, categories: cats.map((name, i) => ({ id: i + 1, name })), annotations };
+    return makeZip([{ name: "annotations.json", data: enc.encode(JSON.stringify(coco, null, 1)) }, ...files]);
   }
+  async function exportZip() { syncCur(); return batchZip(plates.filter((p) => p.checked && p.edit)); } // used by tests
 
-  async function openCorrections(file) {
-    if (ed && ed.dirty) { setStatus("Save your corrections or press Stop correcting before opening another file.", null, true); return; }
-    if (ed) stopEditing();
-    setStatus("", 0); plateProgress("Opening saved corrections…", 0.3, "");
+  // a saved zip (one plate or a batch) comes back as plates in the list, ready to check
+  async function addZip(file) {
     const files = await readZip(file), names = Object.keys(files).filter((n) => !n.startsWith("__MACOSX"));
     const annName = names.find((n) => /(^|\/)annotations\.json$/.test(n));
     if (!annName) throw new Error("it has no annotations.json");
     const coco = JSON.parse(new TextDecoder().decode(files[annName]));
-    const im = coco.images && coco.images[0];
-    if (!im) throw new Error("annotations.json lists no photo");
-    const base = im.file_name.split("/").pop(), imgName = names.find((n) => n.split("/").pop() === base);
-    if (!imgName) throw new Error(`the photo ${base} is missing`);
-    const img = await createImageBitmap(new Blob([files[imgName]]));
+    if (!coco.images || !coco.images.length) throw new Error("annotations.json lists no photo");
     const classes = [...coco.categories].sort((a, b) => a.id - b.id).map((c) => c.name), cat = Object.fromEntries(coco.categories.map((c) => [c.id, c.name]));
-    last = { img, px: null, raw: [], classes, cache: new Map(), name: im.source_file || base, jpeg: files[imgName], resumed: true, colonies: null };
-    ed = newEditor(classes, img.width, img.height);
-    ed.boxes = coco.annotations.filter((a) => a.image_id === im.id).map((a, i) => {
-      const [x, y, w, h] = a.bbox;
-      return { n: a.number || i + 1, box: [x, y, x + w, y + h], score: a.detection_score ?? null, label: cat[a.category_id] || UNKNOWN, taxon: a.taxon || "",
-        labelSource: a.label_source || (cat[a.category_id] ? "user" : "none"), boxSource: a.box_source || "user",
-        model: a.model_label ? { label: a.model_label, conf: a.model_confidence || 0 } : null, microscopy: !!a.microscopy, mb: a.mouldbuster || null };
-    });
-    ed.next = Math.max(0, ...ed.boxes.map((b) => b.n)) + 1;
-    ed.modelBoxes = ed.boxes.filter((b) => b.boxSource !== "user").length + (im.model_boxes_removed || 0);
-    E.site.value = im.site_code || ""; E.sample.value = im.sample_id || ""; E.complete.checked = !!im.complete_labels; E.reviewed.checked = !!im.names_reviewed;
-    enterEditUI();
-    plateDone(`${ed.boxes.length} ${ed.boxes.length === 1 ? "box" : "boxes"} opened for correcting.`);
-    setStatus(`Opened ${file.name || "saved corrections"}: ${ed.boxes.length} boxes.`, 1);
+    const out = [];
+    for (const im of coco.images) {
+      const base = im.file_name.split("/").pop(), imgName = names.find((n) => n.split("/").pop() === base);
+      if (!imgName) throw new Error(`the photo ${base} is missing`);
+      const blob = new Blob([files[imgName]], { type: "image/jpeg" }), img = await decodePhoto(blob);
+      const boxes = coco.annotations.filter((a) => a.image_id === im.id).map((a, i) => {
+        const [x, y, w, h] = a.bbox;
+        return { n: a.number || i + 1, box: [x, y, x + w, y + h], score: a.detection_score ?? null, label: cat[a.category_id] || UNKNOWN, taxon: a.taxon || "",
+          labelSource: a.label_source || (cat[a.category_id] ? "user" : "none"), boxSource: a.box_source || "user",
+          model: a.model_label ? { label: a.model_label, conf: a.model_confidence || 0 } : null, microscopy: !!a.microscopy, mb: a.mouldbuster || null };
+      });
+      // a plate's own classes: the categories its boxes and the model used (a batch can mix genus and species plates)
+      const own = im.model_classes === "species" ? CLASS_SETS[7] : im.model_classes === "genus" ? CLASS_SETS[6] : classes;
+      const p = newPlate(im.source_file || base, blob);
+      p.status = "ready"; p.checked = !!(im.plate_checked ?? (im.complete_labels && im.names_reviewed)); p.saved = true; p.thumb = thumbOf(img);
+      p.res = { img: null, px: null, raw: [], classes: own, cache: new Map(), name: im.source_file || base, jpeg: files[imgName], resumed: true };
+      p.edit = { classes: own, W: img.width, H: img.height, boxes, next: Math.max(0, ...boxes.map((b) => b.n)) + 1,
+        modelBoxes: boxes.filter((b) => b.boxSource !== "user").length + (im.model_boxes_removed || 0), sample: im.sample_id || "", site: im.site_code || "" };
+      if (img.close) img.close();
+      plates.push(p); out.push(p); persistPlate(p);
+    }
+    return out;
   }
 
   // Minimal zip (stored, no compression; reads deflated entries too) so saving needs no library.
@@ -1792,6 +1845,676 @@ td.dpcell { width: 1%; padding-left: 0; text-align: right; }
     dp.tab = vis[(i + (e.key === "ArrowRight" ? 1 : vis.length - 1)) % vis.length]; dpRender(); $("dpt-" + dp.tab).focus(); e.preventDefault();
   });
 
-  window.__cc = { run, resizeRGBA, range, cropCHW, get last() { return last; }, get ed() { return ed; }, get view() { return V; }, setZoom, focusBox, selectResult, startEditing, exportZip, openCorrections, readZip, selectBox, setLabel, openDeeper, closeDeeper, get dp() { return dp; } }; // used by tests
+  // ---------- export: the plate's result as Excel, Word or PDF, built in the page (no library) ----------
+  const XP = { menu: $("expMenu") };
+  const xesc = (v) => String(v).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+  const pct = (v) => v == null ? "" : Math.round(v * 100) + "%";
+
+  const speciesOf = (b) => b.taxon && b.taxon.trim() ? cap(b.taxon.trim()) : cap(b.label);
+  // the species list over several plates: species in rows, plates in columns, CFU (colonies) in the cells
+  function speciesTable(list) {
+    const ds = list.map(dataFor), totals = new Map();
+    ds.forEach((d) => d.counts.forEach(([k, n]) => totals.set(k, (totals.get(k) || 0) + n)));
+    const names = [...totals.keys()].sort((a, b) => totals.get(b) - totals.get(a) || a.localeCompare(b));
+    const of = (d, k) => (d.counts.find((x) => x[0] === k) || [0, 0])[1];
+    const all = ds.reduce((a, d) => a + d.rows.length, 0), get = (k) => (ds[0].info.find((x) => x[0] === k) || [])[1] || "";
+    const notes = ["CFU: colonies counted on each plate. Species shows the written name where one was given, otherwise the model's name."];
+    const unchecked = ds.filter((d) => !d.checked).map((d) => d.sample);
+    if (unchecked.length) notes.push(`Not checked by hand yet: ${unchecked.join(", ")}.`);
+    notes.push(`Model: ${get("Model")}. Exported ${get("Exported")}. ${ds[0].note}`);
+    return { plates: ds.map((d) => d.sample), rows: names.map((k) => [k, ...ds.map((d) => of(d, k)), totals.get(k)]),
+      total: ["All colonies", ...ds.map((d) => d.rows.length), all], notes, sub: `${ds.length} plates · ${get("Exported")}`,
+      all, nChecked: ds.filter((d) => d.checked).length, colours: Object.fromEntries(names.map((k) => [k, ds.map((d) => (d.counts.find((x) => x[0] === k) || [])[2]).find(Boolean)])) };
+  }
+  // what a report holds for one plate: details, counts per name, one row per colony
+  function dataFor(p) {
+    const e = p.edit, sample = sampleOf(p), now = new Date(), labels = e.boxes.map((b) => b.label);
+    // species: the written name where one was given (e.g. Alternaria alternata), else the model's name; most colonies first
+    const tally = new Map(), colourFor = new Map();
+    e.boxes.forEach((b) => { const k = speciesOf(b); tally.set(k, (tally.get(k) || 0) + 1); if (!colourFor.has(k)) colourFor.set(k, colourOf(b.label)); });
+    const counts = [...tally].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([k, n]) => [k, n, colourFor.get(k)]);
+    const status = p.checked ? "Checked by hand: every colony has a box and every name is checked" : p.touched ? "Partly corrected, not checked yet" : "Model suggestions, not checked yet";
+    const exported = now.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    const info = [["Sample", sample], ["Photo", p.name || ""], ["Exported", exported],
+      ["Model", e.classes.length === 7 ? "Species (adds A. fumigatus)" : "Genus"], ["Colonies", String(labels.length)], ["Status", status]];
+    const cols = [["#", 5, "n"], ["Name", 17], ["Written name", 16], ["Model said", 17], ["Confidence", 12, "p"], ["Changes", 12], ["Microscopy", 13], ["Mouldbuster", 14]];
+    const rows = [...e.boxes].sort((a, b) => a.n - b.n).map((b) => [b.n, cap(b.label), b.taxon || "", b.model ? cap(b.model.label) : "Drawn by hand", b.model ? b.model.conf : null,
+      changesOf(b), b.microscopy ? "Confirmed" : "", b.mb && b.mb.name ? b.mb.name + (b.mb.score != null ? ` (${pct(b.mb.score)})` : "") : "", b.box]);
+    return { sample, stem: sample.replace(/[^\w.-]+/g, "_"), info, counts, cols, rows, checked: !!p.checked, photo: p.name || "", exported,
+      modelShort: e.classes.length === 7 ? "Species" : "Genus", status,
+      statusShort: p.checked ? "Checked by hand" : p.touched ? "Partly corrected" : "Not checked yet",
+      note: "Suggestions are a decision aid; confirm by microscopy. Made with ColonyCatcher." };
+  }
+  function exportData() { syncCur(); return cur && cur.edit ? dataFor(cur) : null; } // used by tests
+  const cellText = (v, kind) => v == null ? "" : kind === "p" ? (+v).toFixed(2) : String(v);
+
+  // a plate's photo with its numbered boxes, scaled to at most maxSide pixels, as JPEG bytes
+  async function markedUp(p, maxSide) {
+    if (p === cur) syncCur();
+    const own = !p.res.img, src = p.res.img || await decodePhoto(p.blob);
+    const k = Math.min(1, maxSide / Math.max(src.width, src.height)), W = Math.round(src.width * k), H = Math.round(src.height * k);
+    const c = canvasOf(W, H), g = c.getContext("2d"); g.drawImage(src, 0, 0, W, H);
+    if (own && src.close) src.close();
+    const lw = Math.max(2, Math.round(Math.max(W, H) / 600)), fs = Math.round(Math.max(W, H) / 55);
+    g.font = `600 ${fs}px "IBM Plex Sans", system-ui, sans-serif`; g.textBaseline = "bottom";
+    for (const b of p.edit.boxes) {
+      const [x0, y0, x1, y1] = b.box.map((v) => v * k), colour = colourOf(b.label);
+      g.lineWidth = lw; g.strokeStyle = colour; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      const t = String(b.n), ty = Math.max(fs, y0 - lw);
+      g.lineWidth = lw * 3; g.strokeStyle = "rgba(255,255,255,0.9)"; g.strokeText(t, x0, ty);
+      g.fillStyle = colour; g.fillText(t, x0, ty);
+    }
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), W, H };
+  }
+  const enc = (s) => new TextEncoder().encode(s);
+
+  // ---------- reports: one look for Excel, Word and PDF ----------
+  // ColonyCatcher's own green; colony colours match the boxes on the photo
+  const RC = { accent: "#1f6f5c", ink: "#171c25", muted: "#5a6575", line: "#d8dee8", tint: "#e3efeb", soft: "#f2f4f8", zebra: "#f7f9fb", warnBg: "#fff4d6", warnFg: "#6b4a00" };
+  const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, "0")).join("");
+  const heat = (v, max) => v ? mix("#ffffff", "#8cc9b3", Math.min(1, 0.18 + 0.82 * v / (max || 1))) : null; // cell shade for a CFU count
+  const hex6 = (c) => c.replace("#", "").toUpperCase();
+  const CC_URL = "https://ndrshfflr.github.io/colonycatcher-web/", CC_LINK = "Open ColonyCatcher: ndrshfflr.github.io/colonycatcher-web"; // reports link to the public page
+
+  // ---- Excel: one plate (report sheet + every colony) or the species list over all plates ----
+  function colRef(i) { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  // cell styles (index into cellXfs below)
+  const XS = { b: 1, dec: 2, head: 3, title: 4, note: 5, total: 6, key: 7, headR: 8, sub: 9, val: 10, link: 11 };
+  function sheetXML(rows, widths, o = {}) {
+    const cell = (v, r, c, s) => {
+      const ref = colRef(c) + (r + 1);
+      if (v == null || v === "") return s ? `<c r="${ref}" s="${s}"/>` : "";
+      if (typeof v === "number") return `<c r="${ref}"${s ? ` s="${s}"` : ""}><v>${v}</v></c>`;
+      return `<c r="${ref}" t="inlineStr"${s ? ` s="${s}"` : ""}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+    };
+    const body = rows.map((row, r) => `<row r="${r + 1}"${o.heights && o.heights[r] ? ` ht="${o.heights[r]}" customHeight="1"` : ""}>${row.map((x, c) => Array.isArray(x) ? cell(x[0], r, c, x[1]) : cell(x, r, c)).join("")}</row>`).join("");
+    const pane = o.freeze ? (o.freezeCol ? '<pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/>' : '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>') : "";
+    const filter = o.filter ? `<autoFilter ref="${o.filter}"/>` : "";
+    const cf = o.cf ? `<conditionalFormatting sqref="${o.cf}"><cfRule type="colorScale" priority="1"><colorScale><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="FFFFFFFF"/><color rgb="FF8CC9B3"/></colorScale></cfRule></conditionalFormatting>` : "";
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${o.grid === false ? ' showGridLines="0"' : ""}>${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${body}</sheetData>${filter}${cf}${o.links ? `<hyperlinks>${o.links.map((l, k) => `<hyperlink ref="${l.ref}" r:id="rIdL${k + 1}"/>`).join("")}</hyperlinks>` : ""}<pageMargins left="0.6" right="0.6" top="0.7" bottom="0.7" header="0.3" footer="0.3"/></worksheet>`;
+  }
+  const XSTYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+    `<fonts count="8"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="18"/><color rgb="FF1F6F5C"/><name val="Calibri"/></font><font><i/><sz val="9"/><color rgb="FF5A6575"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FF5A6575"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF5A6575"/><name val="Calibri"/></font><font><u/><sz val="10"/><color rgb="FF1F6F5C"/><name val="Calibri"/></font></fonts>` +
+    `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F6F5C"/><bgColor indexed="64"/></patternFill></fill></fills>` +
+    `<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF1F6F5C"/></top><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD8DEE8"/></bottom><diagonal/></border></borders>` +
+    `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">` +
+    `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
+    `<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
+    `<xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>` +
+    `<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
+    `<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
+    `<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>` +
+    `<xf numFmtId="0" fontId="5" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1"/>` +
+    `<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
+    `<xf numFmtId="0" fontId="0" fillId="0" borderId="2" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left"/></xf>` +
+    `<xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  function xlsxBook(sheets) { // sheets: [{ name, rows, widths, ...sheetXML options }]
+    const ws = (i) => `/xl/worksheets/sheet${i + 1}.xml`;
+    const files = {
+      "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="${ws(i)}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+      "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+      "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh, i) => `<sheet name="${xesc(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets>${sheets.some((sh) => sh.filter) ? `<definedNames>${sheets.map((sh, i) => sh.filter ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xesc(sh.name)}'!$${sh.filter.replace(":", ":$").replace(/([A-Z]+)(\d+)/g, "$1$$$2")}</definedName>` : "").join("")}</definedNames>` : ""}</workbook>`,
+      "xl/_rels/workbook.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+      "xl/styles.xml": XSTYLES,
+    };
+    sheets.forEach((sh, i) => {
+      // a sheet's link row points to the public page: find the cell that holds CC_LINK
+      sh.links = []; sh.rows.forEach((row, r) => row.forEach((x, c) => { if ((Array.isArray(x) ? x[0] : x) === CC_LINK) sh.links.push({ ref: colRef(c) + (r + 1), url: CC_URL }); }));
+      if (!sh.links.length) delete sh.links;
+      files[`xl/worksheets/sheet${i + 1}.xml`] = sheetXML(sh.rows, sh.widths, sh);
+      if (sh.links) files[`xl/worksheets/_rels/sheet${i + 1}.xml.rels`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sh.links.map((l, k) => `<Relationship Id="rIdL${k + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xesc(l.url)}" TargetMode="External"/>`).join("")}</Relationships>`;
+    });
+    return makeZip(Object.entries(files).map(([name, s]) => ({ name, data: enc(s) })));
+  }
+  const XN = (v) => v == null ? "" : [Math.round(v * 1000) / 1000, XS.dec];
+  function buildXlsx(d) { // one plate: a report sheet, then every colony with its box in pixels
+    const info = d.info.filter(([k]) => k !== "Sample").map(([k, v]) => [[k, XS.key], [v, XS.val]]);
+    const plate = [[["Plate report", XS.title]], [[`${d.sample} · ColonyCatcher`, XS.sub]], [],
+      ...info, [],
+      [["Species", XS.head], ["CFU", XS.headR]], ...d.counts.map(([k, n]) => [k, n]), [["All colonies", XS.total], [d.rows.length, XS.total]], [],
+      [[d.note, XS.note]], [[CC_LINK, XS.link]]];
+    const nums = d.cols.map((c) => !!c[2]).concat([true, true, true, true]);
+    const head = [...d.cols.map((c) => c[0]), "Box left (px)", "Box top (px)", "Box width (px)", "Box height (px)"].map((h, i) => [h, nums[i] ? XS.headR : XS.head]);
+    const body = d.rows.map((r) => [...d.cols.map((c, i) => c[2] === "p" ? XN(r[i]) : r[i]), ...(() => { const [x0, y0, x1, y1] = r[r.length - 1]; return [x0, y0, x1 - x0, y1 - y0].map((v) => Math.round(v)); })()]);
+    return xlsxBook([{ name: "Plate", rows: plate, widths: [22, 56], grid: false, heights: { 0: 28 } },
+      { name: "Colonies", rows: [head, ...body], widths: [...d.cols.map((c) => Math.max(9, c[1] * 1.1)), 13, 13, 14, 14], freeze: true, heights: { 0: 20 },
+        filter: `A1:${colRef(head.length - 1)}${body.length + 1}` }]);
+  }
+  function buildXlsxList(t) { // all plates: species in rows, plates in columns; shades show the bigger counts
+    const n = t.plates.length, last = colRef(n);
+    const rows = [[["Species", XS.head], ...t.plates.map((s) => [s, XS.headR]), ["Total", XS.headR]],
+      ...t.rows.map((r) => [r[0], ...r.slice(1, -1), [r[r.length - 1], XS.b]]), t.total.map((v) => [v, XS.total]), [], ...t.notes.map((x) => [[x, XS.note]]), [[CC_LINK, XS.link]]];
+    return xlsxBook([{ name: "Species", rows, widths: [Math.max(20, ...t.rows.map((r) => r[0].length + 3)), ...t.plates.map((s) => Math.max(10, s.length + 3)), 10],
+      freeze: true, freezeCol: true, heights: { 0: 20 }, cf: t.rows.length ? `B2:${last}${t.rows.length + 1}` : "" }]);
+  }
+
+  // ---- Word: a running header and page numbers, key figures, species, the photo and the colony table ----
+  function buildDocx(ds, pics, list) { // list: the species table over all plates instead of plate pages
+    const land = !!list && list.plates.length > 5, TW = land ? 14570 : 9638; // text width with 2 cm margins, in twentieths of a point
+    const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? "<w:b/>" : ""}${o.i ? "<w:i/>" : ""}${o.caps ? "<w:caps/>" : ""}${o.c ? `<w:color w:val="${o.c}"/>` : ""}${o.sp ? `<w:spacing w:val="${o.sp}"/>` : ""}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ""}</w:rPr><w:t xml:space="preserve">${xesc(t)}</w:t></w:r>`;
+    const para = (inner, o = {}) => `<w:p><w:pPr>${o.keep ? "<w:keepNext/>" : ""}${o.rule ? `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${hex6(RC.accent)}"/></w:pBdr>` : ""}${o.tabs ? `<w:tabs><w:tab w:val="right" w:pos="${TW}"/></w:tabs>` : ""}<w:spacing w:before="${o.before || 0}" w:after="${o.after ?? 120}"/>${o.right ? '<w:jc w:val="right"/>' : o.center ? '<w:jc w:val="center"/>' : ""}</w:pPr>${inner}</w:p>`;
+    const heading = (t) => para(run(t, { b: true, sz: 26, c: hex6(RC.accent) }), { before: 320, after: 100, keep: true });
+    const line = hex6(RC.line);
+    // rows: arrays of cells, or { cells, bold, top }; a cell is text or { runs, fill }
+    const table = (head, rows, widths, o = {}) => {
+      const nums = o.nums || [], total = widths.reduce((a, b) => a + b, 0), w = (i) => Math.round(widths[i] / total * TW);
+      const tc = (c, i, r) => {
+        const cobj = typeof c === "object" && c ? c : { text: String(c ?? "") };
+        const fill = r.hd ? hex6(RC.accent) : cobj.fill ? hex6(cobj.fill) : r.zebra ? hex6(RC.zebra) : null;
+        const inner = cobj.runs || run(cobj.text, { b: r.hd || r.bold, sz: r.hd ? (o.sz || 18) - 1 : o.sz || 18, c: r.hd ? "FFFFFF" : null });
+        return `<w:tc><w:tcPr><w:tcW w:w="${w(i)}" w:type="dxa"/>${r.top ? `<w:tcBorders><w:top w:val="single" w:sz="8" w:color="${hex6(RC.accent)}"/></w:tcBorders>` : ""}${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}<w:vAlign w:val="center"/></w:tcPr>${para(inner, { after: 0, right: nums.includes(i) })}</w:tc>`;
+      };
+      const tr = (cells, r) => `<w:tr><w:trPr>${r.hd ? "<w:tblHeader/>" : ""}<w:trHeight w:val="${r.hd ? 340 : 300}"/></w:trPr>${cells.map((c, i) => tc(c, i, r)).join("")}</w:tr>`;
+      return `<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/><w:tblBorders><w:bottom w:val="single" w:sz="4" w:color="${line}"/><w:insideH w:val="single" w:sz="4" w:color="${line}"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map((_, i) => `<w:gridCol w:w="${w(i)}"/>`).join("")}</w:tblGrid>` +
+        (head ? tr(head, { hd: true }) : "") + rows.map((r, k) => Array.isArray(r) ? tr(r, { zebra: o.zebra && k % 2 === 1 }) : tr(r.cells, { bold: r.bold, top: r.top })).join("") + `</w:tbl>`;
+    };
+    // key figures: four soft cards in a row, white gaps between them
+    const figures = (items) => {
+      const w = Math.round(TW / items.length);
+      const tc = ([label, value, colour]) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${hex6(RC.soft)}"/></w:tcPr>${para(run(label, { b: true, caps: true, sz: 14, sp: 10, c: hex6(RC.muted) }), { before: 60, after: 20 })}${para(run(value, { b: true, sz: String(value).length > 10 ? 22 : 32, c: colour ? hex6(colour) : null }), { after: 60 })}</w:tc>`;
+      return `<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/><w:tblBorders><w:insideV w:val="single" w:sz="48" w:color="FFFFFF"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="140" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${items.map(() => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid><w:tr>${items.map(tc).join("")}</w:tr></w:tbl>`;
+    };
+    const dot = (colour) => run("● ", { c: hex6(colour || RC.muted), sz: 18 });
+    const drawing = (pic, i) => { const cx = 6120000, cy = Math.round(cx * pic.H / pic.W), maxCy = 3960000, k = cy > maxCy ? maxCy / cy : 1; // at most 17 cm wide, 11 cm tall
+      return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(cx * k)}" cy="${Math.round(cy * k)}"/><wp:docPr id="${i + 1}" name="Plate ${i + 1}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${i + 1}" name="plate${i + 1}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${i + 1}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(cx * k)}" cy="${Math.round(cy * k)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln w="6350"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; };
+    const web = (runs) => `<w:hyperlink r:id="rIdWeb" w:history="1">${runs}</w:hyperlink>`; // to the public page
+    const linked = (t, o) => { const k = t.indexOf("ColonyCatcher"); return k < 0 ? run(t, o) : (k ? run(t.slice(0, k), o) : "") + web(run("ColonyCatcher", { ...o, c: hex6(RC.accent) })) + (t.length > k + 13 ? run(t.slice(k + 13), o) : ""); };
+    const note = (t, before) => para(linked(t, { sz: 16, c: hex6(RC.muted) }), { before: before || 0, after: 40 });
+    const title = (t, sub) => para(run(t, { b: true, sz: 48, c: hex6(RC.ink) }), { after: 40 }) + para(run(sub, { sz: 20, c: hex6(RC.muted) }), { after: 240 });
+    let body, docTitle, footLeft;
+    if (list) {
+      docTitle = "Species list"; footLeft = `ColonyCatcher · ${list.plates.length} plates`;
+      const max = Math.max(0, ...list.rows.flatMap((r) => r.slice(1, -1)));
+      body = title("Species list", list.sub) +
+        figures([["Plates", String(list.plates.length)], ["Colonies (CFU)", String(list.all)], ["Species", String(list.rows.length)], ["Checked", `${list.nChecked} of ${list.plates.length}`, list.nChecked === list.plates.length ? RC.accent : RC.warnFg]]) +
+        heading("CFU per plate") +
+        table(["Species", ...list.plates, "Total"],
+          [...list.rows.map((r) => [{ runs: dot(list.colours[r[0]]) + run(r[0], { sz: 18 }) }, ...r.slice(1, -1).map((v) => ({ text: String(v), fill: heat(v, max) })), { runs: run(String(r[r.length - 1]), { b: true, sz: 18 }) }]),
+            { cells: list.total.map(String), bold: true, top: true }],
+          [Math.max(24, 64 - 4 * list.plates.length), ...list.plates.map(() => 10), 10], { nums: list.plates.map((_, i) => i + 1).concat(list.plates.length + 1) }) +
+        list.notes.map((n, i) => note(n, i ? 0 : 200)).join("");
+    } else {
+      docTitle = "Plate report"; footLeft = `ColonyCatcher · ${ds.map((d) => d.sample).join(", ")}`;
+      const nums = ds[0].cols.map((c, i) => c[2] ? i : -1).filter((i) => i >= 0);
+      body = ds.map((d, pi) => title(d.sample, `Plate report · ${d.photo} · exported ${d.exported}`) +
+        figures([["Colonies (CFU)", String(d.rows.length)], ["Species", String(d.counts.length)], ["Model", d.modelShort], ["Status", d.statusShort, d.checked ? RC.accent : RC.warnFg]]) +
+        heading("Species") +
+        table(["Species", "CFU", "Share"], [...d.counts.map(([k, n, c]) => [{ runs: dot(c) + run(k, { sz: 18 }) }, String(n), `${Math.round(100 * n / Math.max(1, d.rows.length))} %`]),
+          { cells: ["All colonies", String(d.rows.length), "100 %"], bold: true, top: true }], [64, 18, 18], { nums: [1, 2] }) +
+        heading("Plate") +
+        para(drawing(pics[pi], pi), { center: true, after: 60, keep: true }) +
+        para(run("Numbered boxes match the colony table below; box colours show the name.", { i: true, sz: 16, c: hex6(RC.muted) }), { center: true, after: 120 }) +
+        heading("Colonies") +
+        table(d.cols.map((c) => c[0]), d.rows.map((r) => d.cols.map((c, i) => cellText(r[i], c[2]))), d.cols.map((c) => c[1]), { nums, zebra: true, sz: 16 }) +
+        note(d.status + ".", 200) + note(d.note)).join('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+    }
+    const hdr = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${para(web(run("COLONYCATCHER", { b: true, sz: 16, sp: 30, c: hex6(RC.accent) })) + run("\t" + docTitle, { sz: 16, c: hex6(RC.muted) }), { tabs: true, rule: true, after: 0 })}</w:hdr>`;
+    const field = (instr) => `<w:fldSimple w:instr="${instr}">${run("1", { sz: 16, c: hex6(RC.muted) })}</w:fldSimple>`;
+    const ftr = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${para(linked(footLeft, { sz: 16, c: hex6(RC.muted) }) + run("\tPage ", { sz: 16, c: hex6(RC.muted) }) + field("PAGE") + run(" of ", { sz: 16, c: hex6(RC.muted) }) + field("NUMPAGES"), { tabs: true, after: 0 })}</w:ftr>`;
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:footerReference w:type="default" r:id="rIdFtr"/>${land ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="1247" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="510" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:color w:val="${hex6(RC.ink)}"/><w:sz w:val="20"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`;
+    const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const webRel = `<Relationship Id="rIdWeb" Type="${R}/hyperlink" Target="${CC_URL}" TargetMode="External"/>`;
+    const files = [
+      ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`],
+      ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`],
+      ["word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${pics.map((_, i) => `<Relationship Id="rIdImg${i + 1}" Type="${R}/image" Target="media/plate${i + 1}.jpg"/>`).join("")}<Relationship Id="rIdSty" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rIdHdr" Type="${R}/header" Target="header1.xml"/><Relationship Id="rIdFtr" Type="${R}/footer" Target="footer1.xml"/>${webRel}</Relationships>`],
+      ["word/_rels/header1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${webRel}</Relationships>`],
+      ["word/_rels/footer1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${webRel}</Relationships>`],
+      ["word/document.xml", doc], ["word/styles.xml", styles], ["word/header1.xml", hdr], ["word/footer1.xml", ftr],
+    ].map(([name, s]) => ({ name, data: enc(s) }));
+    pics.forEach((pic, i) => files.push({ name: `word/media/plate${i + 1}.jpg`, data: pic.bytes }));
+    return makeZip(files);
+  }
+
+  // ---- PDF: A4, Helvetica, the photo embedded as JPEG; header and page numbers on every page ----
+  const WIN = { "€": 128, "‚": 130, "„": 132, "…": 133, "–": 150, "—": 151, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149 };
+  const pdfStr = (s) => "(" + [...String(s)].map((ch) => { let c = ch.charCodeAt(0); if (WIN[ch]) c = WIN[ch]; else if (c === 0x202f || c === 0xa0) c = 32; else if (c > 255) c = 63;
+    const x = String.fromCharCode(c); return x === "(" || x === ")" || x === "\\" ? "\\" + x : c < 32 || c > 126 ? "\\" + c.toString(8).padStart(3, "0") : x; }).join("") + ")";
+  const MEAS = canvasOf(1, 1).getContext("2d");
+  const textW = (s, size, bold) => { MEAS.font = `${bold ? "bold " : ""}${size}px Helvetica, Arial, "Liberation Sans", sans-serif`; return MEAS.measureText(String(s)).width; };
+  const fit = (s, size, w, bold) => { s = String(s); if (textW(s, size, bold) <= w) return s; while (s.length > 1 && textW(s + "…", size, bold) > w) s = s.slice(0, -1); return s + "…"; };
+  function buildPdf(ds, pics, list) { // list: the species table over all plates instead of plate pages
+    const land = !!list && list.plates.length > 5, PW = land ? 841.89 : 595.28, PH = land ? 595.28 : 841.89, M = 44, CW = PW - 2 * M, TOP = PH - 70, BOT = 58, pages = [];
+    let ops = [], y = TOP;
+    const f2 = (v) => v.toFixed(2), rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.substr(i, 2), 16) / 255).toFixed(3)).join(" ");
+    const text = (s, x, yy, size, bold, colour) => ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf ${rgb(colour || RC.ink)} rg ${f2(x)} ${f2(yy)} Td ${pdfStr(s)} Tj ET`);
+    const textR = (s, xr, yy, size, bold, colour) => text(s, xr - textW(s, size, bold), yy, size, bold, colour);
+    const spaced = (s, x, yy, size, bold, colour, tc) => ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf ${tc} Tc ${rgb(colour)} rg ${f2(x)} ${f2(yy)} Td ${pdfStr(s)} Tj 0 Tc ET`);
+    const hline = (x0, yy, x1, colour, w) => ops.push(`${rgb(colour || RC.line)} RG ${w || 0.6} w ${f2(x0)} ${f2(yy)} m ${f2(x1)} ${f2(yy)} l S`);
+    const rect = (x, yy, w, h, colour) => ops.push(`${rgb(colour)} rg ${f2(x)} ${f2(yy)} ${f2(w)} ${f2(h)} re f`);
+    const rrect = (x, yy, w, h, r, colour) => { const k = 0.5523 * r;
+      ops.push(`${rgb(colour)} rg ${f2(x + r)} ${f2(yy)} m ${f2(x + w - r)} ${f2(yy)} l ${f2(x + w - r + k)} ${f2(yy)} ${f2(x + w)} ${f2(yy + r - k)} ${f2(x + w)} ${f2(yy + r)} c ${f2(x + w)} ${f2(yy + h - r)} l ${f2(x + w)} ${f2(yy + h - r + k)} ${f2(x + w - r + k)} ${f2(yy + h)} ${f2(x + w - r)} ${f2(yy + h)} c ${f2(x + r)} ${f2(yy + h)} l ${f2(x + r - k)} ${f2(yy + h)} ${f2(x)} ${f2(yy + h - r + k)} ${f2(x)} ${f2(yy + h - r)} c ${f2(x)} ${f2(yy + r)} l ${f2(x)} ${f2(yy + r - k)} ${f2(x + r - k)} ${f2(yy)} ${f2(x + r)} ${f2(yy)} c f`); };
+    const dot = (cx, cy, r, colour) => rrect(cx - r, cy - r, 2 * r, 2 * r, r, colour);
+    const links = [[]], linkAt = (x, yy, w, size) => links[links.length - 1].push([x, yy - size * 0.25, x + w, yy + size * 0.85]); // clickable areas on the current page
+    const newPage = () => { pages.push(ops); ops = []; y = TOP; links.push([]); };
+    const need = (h) => { if (y - h < BOT) newPage(); };
+    const docTitle = list ? "Species list" : "Plate report";
+    // title block, key figure cards, section headings
+    const title = (t, sub) => { text(fit(t, 24, CW), M, y - 22, 24, true); y -= 34; text(fit(sub, 9.5, CW), M, y - 9, 9.5, false, RC.muted); y -= 26; };
+    const figures = (items) => {
+      const gap = 10, w = (CW - gap * (items.length - 1)) / items.length, h = 52;
+      items.forEach(([label, value, colour], i) => { const x = M + i * (w + gap);
+        rrect(x, y - h, w, h, 6, RC.soft);
+        spaced(label.toUpperCase(), x + 10, y - 16, 6.8, true, RC.muted, 0.6);
+        const big = String(value).length <= 8, size = big ? 17 : 11; text(fit(value, size, w - 20, true), x + 10, y - (big ? 39 : 36), size, true, colour || RC.ink); });
+      y -= h + 22;
+    };
+    const heading = (t) => { need(44); text(t, M, y - 12, 12, true, RC.accent); y -= 22; };
+    // a table: header in green, optional zebra rows, numbers right-aligned; cells may carry a dot colour or a shade
+    const table = (cols, rows, o = {}) => {
+      const fs = o.fs || 8.2, rh = o.rh || 16, tot = cols.reduce((a, c) => a + c.w, 0), ws = cols.map((c) => c.w / tot * CW), xs = ws.map((w, i) => M + ws.slice(0, i).reduce((a, b) => a + b, 0));
+      const head = () => { rect(M, y - rh - 1, CW, rh + 1, RC.accent); cols.forEach((c, i) => { const t = fit(c.h, fs, ws[i] - 10, true); c.num ? textR(t, xs[i] + ws[i] - 5, y - 11.5, fs, true, "#ffffff") : text(t, xs[i] + 5, y - 11.5, fs, true, "#ffffff"); }); y -= rh + 1; };
+      need(rh * 3); head();
+      rows.forEach((r, k) => {
+        if (y - rh < BOT) { newPage(); head(); }
+        const cells = Array.isArray(r) ? r : r.cells, bold = !Array.isArray(r) && r.bold;
+        if (!Array.isArray(r) && r.top) hline(M, y, M + CW, RC.accent, 0.9);
+        else if (o.zebra && k % 2 === 1) rect(M, y - rh, CW, rh, RC.zebra);
+        cells.forEach((c, i) => {
+          const cobj = c && typeof c === "object" ? c : { t: c == null ? "" : String(c) };
+          if (cobj.fill) rect(xs[i] + 1, y - rh + 1, ws[i] - 2, rh - 2, cobj.fill);
+          let x = xs[i] + 5; if (cobj.dot) { dot(x + 3, y - rh / 2, 3, cobj.dot); x += 11; }
+          const t = fit(cobj.t, fs, ws[i] - 10 - (cobj.dot ? 11 : 0), bold || cobj.b);
+          cols[i].num ? textR(t, xs[i] + ws[i] - 5, y - 11, fs, bold || cobj.b) : text(t, x, y - 11, fs, bold || cobj.b);
+        });
+        y -= rh; if (!(!Array.isArray(r) && r.top)) hline(M, y, M + CW);
+      });
+      y -= 6;
+    };
+    const notes = (lines) => { y -= 2; for (const n of lines) { need(12); const t = fit(n, 7.5, CW), k = t.indexOf("ColonyCatcher");
+      if (k < 0) text(t, M, y - 8, 7.5, false, RC.muted);
+      else { const x1 = M + textW(t.slice(0, k), 7.5), w = textW("ColonyCatcher", 7.5); text(t.slice(0, k), M, y - 8, 7.5, false, RC.muted); text("ColonyCatcher", x1, y - 8, 7.5, false, RC.accent); text(t.slice(k + 13), x1 + w, y - 8, 7.5, false, RC.muted); linkAt(x1, y - 8, w, 7.5); }
+      y -= 11; } };
+    let footLeft;
+    if (list) {
+      footLeft = `ColonyCatcher · ${list.plates.length} plates`;
+      title("Species list", list.sub);
+      figures([["Plates", String(list.plates.length)], ["Colonies (CFU)", String(list.all)], ["Species", String(list.rows.length)], ["Checked", `${list.nChecked} of ${list.plates.length}`, list.nChecked === list.plates.length ? RC.accent : RC.warnFg]]);
+      heading("CFU per plate");
+      const max = Math.max(0, ...list.rows.flatMap((r) => r.slice(1, -1)));
+      const n = list.plates.length, w0 = Math.max(26, 70 - 4 * n);
+      table([{ h: "Species", w: w0 }, ...list.plates.map((s) => ({ h: s, w: 10, num: true })), { h: "Total", w: 10, num: true }],
+        [...list.rows.map((r) => [{ t: r[0], dot: list.colours[r[0]] }, ...r.slice(1, -1).map((v) => ({ t: String(v), fill: heat(v, max) })), { t: String(r[r.length - 1]), b: true }]),
+          { cells: list.total.map(String), bold: true, top: true }], { rh: 18, fs: 8.6 });
+      notes(list.notes);
+    } else {
+      footLeft = `ColonyCatcher · ${ds.map((d) => d.sample).join(", ")}`;
+      ds.forEach((d, pi) => {
+        const pic = pics[pi];
+        if (pi) newPage();
+        title(d.sample, `Plate report · ${d.photo} · exported ${d.exported}`);
+        figures([["Colonies (CFU)", String(d.rows.length)], ["Species", String(d.counts.length)], ["Model", d.modelShort], ["Status", d.statusShort, d.checked ? RC.accent : RC.warnFg]]);
+        // species (left) beside the photo (right)
+        const top = y, lw = CW * 0.44, gx = M + lw + 18, rw = CW - lw - 18;
+        text("Species", M, y - 12, 12, true, RC.accent); y -= 22;
+        const fs = 8.6, rh = 17, nmax = Math.max(1, ...d.counts.map((c) => c[1]));
+        rect(M, y - rh, lw, rh, RC.accent); text("SPECIES", M + 5, y - 11.5, 7, true, "#ffffff"); textR("CFU", M + lw - 5, y - 11.5, 7, true, "#ffffff"); y -= rh;
+        for (const [k, n, c] of d.counts) {
+          dot(M + 8, y - rh / 2, 3, c || RC.muted); text(fit(k, fs, lw * 0.55), M + 16, y - 11.5, fs);
+          const bx = M + lw * 0.62, bw = lw * 0.25; rect(bx, y - rh / 2 - 2.5, bw, 5, RC.soft); rect(bx, y - rh / 2 - 2.5, Math.max(1.5, bw * n / nmax), 5, c || RC.accent);
+          textR(String(n), M + lw - 5, y - 11.5, fs); y -= rh; hline(M, y, M + lw);
+        }
+        hline(M, y, M + lw, RC.accent, 0.9); text("All colonies", M + 5, y - 11.5, fs, true); textR(String(d.rows.length), M + lw - 5, y - 11.5, fs, true); y -= rh;
+        const leftBottom = y;
+        // photo with a thin frame and a caption
+        y = top; text("Plate", gx, y - 12, 12, true, RC.accent); y -= 22;
+        let iw = rw, ih = rw * pic.H / pic.W; const maxH = 330; if (ih > maxH) { iw *= maxH / ih; ih = maxH; }
+        const ix = gx + (rw - iw) / 2;
+        ops.push(`q ${f2(iw)} 0 0 ${f2(ih)} ${f2(ix)} ${f2(y - ih)} cm /Im${pi + 1} Do Q`);
+        ops.push(`${rgb(RC.line)} RG 0.6 w ${f2(ix)} ${f2(y - ih)} ${f2(iw)} ${f2(ih)} re S`);
+        y -= ih + 12; text(fit("Numbered boxes match the colony table; box colours show the name.", 7.2, rw), gx, y - 7, 7.2, false, RC.muted); y -= 16;
+        y = Math.min(y, leftBottom) - 16;
+        heading("Colonies");
+        table(d.cols.map((c) => ({ h: c[0], w: c[1], num: !!c[2] })), d.rows.map((r) => d.cols.map((c, i) => cellText(r[i], c[2]))), { zebra: true, rh: 15 });
+        notes([d.status + ".", d.note]);
+      });
+    }
+    pages.push(ops);
+    // running header and footer on every page
+    const n = pages.length;
+    pages.forEach((p, i) => {
+      const keep = ops; ops = p;
+      spaced("COLONYCATCHER", M, PH - 40, 7.5, true, RC.accent, 1.2); textR(docTitle, PW - M, PH - 40, 7.5, false, RC.muted); hline(M, PH - 48, PW - M, RC.accent, 0.8);
+      const fl = fit(footLeft, 7, CW - 80), cw = textW("ColonyCatcher", 7);
+      hline(M, 40, PW - M, RC.line, 0.6); text("ColonyCatcher", M, 28, 7, false, RC.accent); text(fl.slice(13), M + cw, 28, 7, false, RC.muted); textR(`Page ${i + 1} of ${n}`, PW - M, 28, 7, false, RC.muted);
+      links[i].push([M, PH - 42, M + textW("COLONYCATCHER", 7.5, true) + 12 * 1.2, PH - 32], [M, 26, M + cw, 35]);
+      ops = keep;
+    });
+    // assemble objects: 1 catalog, 2 pages, 3-4 fonts, one image per plate from 5, then a page and its content per page
+    const objs = [], first = 5 + pics.length, pageIds = pages.map((_, i) => first + i * 2);
+    let nextId = first + pages.length * 2; // link annotations follow the pages
+    const annots = links.map((ls) => ls.map((r) => { const id = nextId++; objs[id] = `<< /Type /Annot /Subtype /Link /Rect [${r.map(f2).join(" ")}] /Border [0 0 0] /A << /S /URI /URI ${pdfStr(CC_URL)} >> >>`; return id; }));
+    objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+    objs[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => id + " 0 R").join(" ")}] /Count ${n} >>`;
+    objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+    objs[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+    pics.forEach((pic, i) => { objs[5 + i] = { dict: `<< /Type /XObject /Subtype /Image /Width ${pic.W} /Height ${pic.H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pic.bytes.length} >>`, data: pic.bytes }; });
+    const xobj = pics.map((_, i) => `/Im${i + 1} ${5 + i} 0 R`).join(" ");
+    pages.forEach((p, i) => {
+      const content = enc(p.join("\n"));
+      objs[pageIds[i]] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xobj ? ` /XObject << ${xobj} >>` : ""} >> /Contents ${pageIds[i] + 1} 0 R${annots[i] && annots[i].length ? ` /Annots [${annots[i].map((id) => id + " 0 R").join(" ")}]` : ""} >>`;
+      objs[pageIds[i] + 1] = { dict: `<< /Length ${content.length} >>`, data: content };
+    });
+    const parts = [enc("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")], offs = [];
+    let pos = parts[0].length;
+    for (let i = 1; i < objs.length; i++) {
+      offs[i] = pos;
+      const o = objs[i], chunk = typeof o === "string" ? [enc(`${i} 0 obj\n${o}\nendobj\n`)] : [enc(`${i} 0 obj\n${o.dict}\nstream\n`), o.data, enc("\nendstream\nendobj\n")];
+      chunk.forEach((c) => { parts.push(c); pos += c.length; });
+    }
+    const xref = `xref\n0 ${objs.length}\n0000000000 65535 f \n` + offs.slice(1).map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("") +
+      `trailer\n<< /Size ${objs.length} /Root 1 0 R /Info << /Title ${pdfStr(`ColonyCatcher ${docTitle.toLowerCase()}`)} /Producer (ColonyCatcher) >> >>\nstartxref\n${pos}\n%%EOF\n`;
+    parts.push(enc(xref));
+    return new Blob(parts, { type: "application/pdf" });
+  }
+
+  // ---------- the plate list: drop many photos, each is counted in the background and opens ready to check ----------
+  const Q = { step: $("queueStep"), list: $("qList"), count: $("qCount"), clear: $("qClear") };
+  let plateSeq = Date.now();
+  const stemOf = (name) => (name || "plate").replace(/\.[^.]+$/, "");
+  const sampleOf = (p) => (p.edit && p.edit.sample) || stemOf(p.name);
+  function newPlate(name, blob) {
+    const n = plateSeq++;
+    return { id: "p" + n.toString(36), order: n, name, blob, status: "queued", res: null, edit: null, checked: false, saved: false, touched: false, thumb: null };
+  }
+  async function decodePhoto(blob) {
+    let img;
+    try { img = await createImageBitmap(blob, { imageOrientation: "from-image" }); }
+    catch (e) { throw new Error("the file is not a JPG or PNG the browser can read"); }
+    const maxSide = 4032; // phone photo size; larger images are scaled down to save memory
+    if (Math.max(img.width, img.height) > maxSide) { const k = maxSide / Math.max(img.width, img.height), big = img; img = scaled(big, Math.round(big.width * k), Math.round(big.height * k)); if (big.close) big.close(); }
+    return img;
+  }
+  function thumbOf(img) { // a small round-crop picture for the list
+    const s = Math.min(img.width, img.height), c = canvasOf(72, 72);
+    c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 72, 72);
+    return c.toDataURL("image/jpeg", 0.7);
+  }
+  function releaseImg(p) { // photos of plates not on screen are read again from the file when opened
+    if (!p || !p.res || p === working || p === cur) return;
+    if (p.res.img && p.res.img.close) p.res.img.close();
+    p.res.img = null; p.res.px = null;
+  }
+
+  // the same colonies the result view showed: score filter, nested boxes merged, a name only above the confidence needed
+  async function coloniesOf(res) {
+    const thr = +ui.score.value, abstain = +ui.abstain.value;
+    const kept = mergeNested(res.raw.filter((d) => d[4] >= thr), 0.9);
+    const probs = await classifyBoxes(kept, res);
+    const cols = kept.map((d, i) => {
+      const p = probs[i], order = [...p.keys()].sort((a, b) => p[b] - p[a]), top = order[0];
+      return { box: d, genus: p[top] >= abstain ? res.classes[top] : "uncertain", conf: p[top], best: res.classes[top], second: res.classes[order[1]], secondP: p[order[1]] };
+    });
+    return cols.sort((a, b) => (a.box[1] + a.box[3]) - (b.box[1] + b.box[3]) || (a.box[0] - b.box[0]));
+  }
+  function editFrom(res, colonies, sample) {
+    const boxes = colonies.map((c, i) => ({
+      n: i + 1, box: c.box.slice(0, 4).map((v) => Math.round(v * 10) / 10), score: c.box[4],
+      label: c.genus === "uncertain" ? UNKNOWN : c.genus, taxon: "", labelSource: c.genus === "uncertain" ? "none" : "model",
+      boxSource: "model", model: { label: c.best, conf: c.conf }, microscopy: false }));
+    return { classes: res.classes, W: res.img.width, H: res.img.height, boxes, next: boxes.length + 1, modelBoxes: boxes.length, sample: sample ?? stemOf(res.name), site: "" };
+  }
+
+  // the open plate's edits go back into its record
+  function syncCur() {
+    if (!cur || !ed) return;
+    cur.edit = { classes: ed.classes, W: ed.W, H: ed.H, boxes: ed.boxes, next: ed.next, modelBoxes: ed.modelBoxes, sample: E.sample.value.trim(), site: E.site.value.trim() };
+    cur.undo = ed.undo;
+    if (ed.dirty) { cur.touched = true; cur.saved = false; ed.dirty = false; }
+    keepDp(); cur.dpStore = new Map(dp.store);
+  }
+  function leaveEditor() {
+    ed = null; resetDeeper(); E.plate.hidden = true; E.bar.hidden = true; E.tableWrap.hidden = true;
+    setViewMode(null); F.svg.replaceChildren(); ui.summary.replaceChildren(); ui.warn.hidden = true;
+  }
+  let openSeq = 0;
+  async function openPlate(p, force) {
+    if (p && p === cur && ed && !force) return;
+    const seq = ++openSeq;
+    if (cur && cur !== p) { syncCur(); persistPlate(cur); const old = cur; cur = null; releaseImg(old); }
+    if (ed) leaveEditor();
+    cur = p || null; last = null; renderQueue();
+    if (!p) { hidePhoto(); plateDone(); setStatus(models ? "Drop plate photos." : "Start by choosing the model files.", 0); return; }
+    if (p.status === "error") { hidePhoto(); plateError("Could not read this photo", p.err || ""); return; }
+    if (p.status !== "ready") {
+      if (p !== working) hidePhoto();
+      plateProgress(p.status === "counting" ? (p.prog || "Counting…") : "Waiting to be counted…", p.status === "counting" ? null : 0,
+        p.status === "queued" ? (models ? "Plates are counted in list order." : "Choose the model files first (step 1).") : undefined);
+      return;
+    }
+    if (!p.res.img) { plateProgress("Opening the photo…", 0.5, ""); const img = await decodePhoto(p.blob); if (seq !== openSeq) { if (img.close) img.close(); return; } p.res.img = img; }
+    if (p.stale && !p.touched && !p.checked && models) {
+      plateProgress("Updating the boxes…", 0.5, "");
+      p.edit = editFrom(p.res, await coloniesOf(p.res), p.edit.sample); p.stale = false; p.res.px = null;
+      if (seq !== openSeq) return;
+    }
+    last = p.res;
+    ed = newEditor(p.edit.classes, p.edit.W, p.edit.H);
+    Object.assign(ed, { boxes: p.edit.boxes, next: p.edit.next, modelBoxes: p.edit.modelBoxes, undo: p.undo || [] });
+    E.sample.value = p.edit.sample || stemOf(p.name); E.site.value = p.edit.site || "";
+    plateDone();
+    enterEditUI();
+    E.undo.disabled = !ed.undo.length;
+    (p.dpStore || new Map()).forEach((v, k) => dp.store.set(k, v));
+    setStatus(p.checked ? "Checked. You can still change it, then press Plate checked again." : "Fix boxes and names, then press Plate checked (or Enter).", 1);
+  }
+
+  // counting, one plate at a time, in list order
+  let pumping = false;
+  async function pump() {
+    if (pumping || !models) return;
+    pumping = true;
+    try {
+      for (let p; (p = plates.find((x) => x.status === "queued")); ) {
+        working = p; p.status = "counting"; p.prog = "Reading the photo…"; renderQueue();
+        if (cur === p) { hidePhoto(); plateProgress("Reading the photo…", 0.05, ""); }
+        try {
+          const img = await decodePhoto(p.blob);
+          if (!p.thumb) p.thumb = thumbOf(img);
+          if (cur === p) showPhoto(img);
+          const res = await analyse(img); res.name = p.name;
+          const colonies = await coloniesOf(res);
+          res.px = null; p.res = res; p.edit = editFrom(res, colonies, p.edit && p.edit.sample); p.status = "ready";
+        } catch (e) {
+          console.error(e); p.status = "error";
+          const why = e && e.message ? e.message : String(e); p.err = why.charAt(0).toUpperCase() + why.slice(1) + ".";
+        }
+        p.prog = null; working = null;
+        if (!plates.includes(p)) continue; // removed while it was counted
+        persistPlate(p);
+        if (cur === p) await openPlate(p, true); else releaseImg(p);
+        renderQueue();
+      }
+    } finally { pumping = false; working = null; }
+  }
+
+  async function addFiles(list) {
+    const files = [...list]; if (!files.length) return;
+    const isZip = (f) => /\.zip$/i.test(f.name || "") || /zip/.test(f.type || "");
+    const added = [];
+    for (const f of files.filter((f) => !isZip(f))) { const p = newPlate(f.name || "plate.jpg", f); plates.push(p); added.push(p); persistPlate(p); }
+    for (const z of files.filter(isZip)) {
+      try { plateProgress("Opening saved corrections…", 0.3, ""); added.push(...await addZip(z)); plateDone(); }
+      catch (e) {
+        console.error(e); const why = e && e.message ? e.message : String(e);
+        setStatus(`Could not open ${z.name || "that file"}: ${why}.`, 0, true);
+        if (!ed) { plateError("Could not open that file", why.charAt(0).toUpperCase() + why.slice(1) + ".", true); }
+        else plateDone();
+      }
+    }
+    renderQueue();
+    if (!added.length) return;
+    if (!cur || cur.status === "error") await openPlate(added[0]);
+    const nPhotos = added.filter((p) => p.status === "queued").length;
+    if (nPhotos && !models) setStatus("Choose the model files first (step 1). The photos wait in the plate list.", 0, true);
+    else if (added.length > 1 || cur !== added[0]) setStatus(`${added.length} ${added.length === 1 ? "plate" : "plates"} added to the list.`, null);
+    pump();
+  }
+
+  async function checkPlate() {
+    if (!cur || !ed) return;
+    const p = cur; syncCur(); p.checked = true; p.saved = false; persistPlate(p);
+    const name = sampleOf(p), i = plates.indexOf(p);
+    const next = [...plates.slice(i + 1), ...plates.slice(0, i)].find((x) => !x.checked && x.status !== "error");
+    if (next) {
+      await openPlate(next);
+      if (next.status === "ready") plateDone(`${name} checked.`); else setStatus(`${name} checked.`, null);
+    } else {
+      renderQueue(); plateDone(`${name} checked.`);
+      setStatus("All plates are checked. Use Save to keep the corrections in one .zip.", 1);
+    }
+  }
+
+  function removePlate(p) {
+    const i = plates.indexOf(p); if (i < 0) return;
+    plates.splice(i, 1); idbPlateDel(p.id);
+    if (cur === p) { leaveEditor(); cur = null; last = null; releaseImg(p); openPlate(plates[i] || plates[i - 1] || null); }
+    else releaseImg(p);
+    renderQueue();
+  }
+
+  function qText(p) {
+    if (p.status === "queued") return models ? "Waiting to be counted" : "Waiting for the model";
+    if (p.status === "counting") return p.prog || "Counting…";
+    if (p.status === "error") return "Could not read the photo";
+    const boxes = p === cur && ed ? ed.boxes : p.edit.boxes, n = boxes.length, c = `${n} ${n === 1 ? "colony" : "colonies"}`;
+    if (p.checked) return `✓ Checked · ${c}${p.saved ? " · saved" : ""}`;
+    return `${p.touched || (p === cur && ed && ed.dirty) ? "Changed" : "To check"} · ${c}`;
+  }
+  function qStatus(p) {
+    const li = p && Q.list.querySelector(`li[data-id="${p.id}"]`); if (!li) return;
+    li.querySelector(".qst").textContent = qText(p); li.querySelector(".qid").textContent = sampleOf(p);
+    if (p.thumb && !li.querySelector(".qthumb").getAttribute("src")) li.querySelector(".qthumb").src = p.thumb;
+  }
+  function renderQueue() {
+    Q.step.hidden = !plates.length;
+    const nc = plates.filter((p) => p.checked).length;
+    Q.count.textContent = `${nc} of ${plates.length} checked`; Q.count.classList.toggle("ok", !!nc && nc === plates.length);
+    Q.clear.hidden = !plates.some((p) => p.saved && p.checked);
+    Q.list.replaceChildren(...plates.map((p) => {
+      const li = document.createElement("li");
+      li.className = "qitem" + (p === cur ? " on" : "") + (p.checked ? " done" : "") + (p.status === "error" ? " err" : ""); li.dataset.id = p.id;
+      li.innerHTML = `<button type="button" class="qopen"${p === cur ? ' aria-current="true"' : ""}><img class="qthumb" alt=""><span class="qid"></span><span class="qst"></span></button><button type="button" class="qrm" title="Remove this plate from the list">×</button>`;
+      if (p.thumb) li.querySelector(".qthumb").src = p.thumb;
+      li.querySelector(".qrm").setAttribute("aria-label", `Remove ${sampleOf(p)}`);
+      li.querySelector(".qid").textContent = sampleOf(p); li.querySelector(".qst").textContent = qText(p);
+      return li;
+    }));
+  }
+  Q.list.addEventListener("click", (e) => {
+    const li = e.target.closest("li"); if (!li) return;
+    const p = plates.find((x) => x.id === li.dataset.id); if (!p) return;
+    const rm = e.target.closest(".qrm");
+    if (!rm) { openPlate(p); return; }
+    if (p === cur) syncCur();
+    if ((p.checked || p.touched) && !p.saved && !rm.dataset.armed) { rm.dataset.armed = "1"; rm.textContent = "Remove?"; rm.title = "Not saved yet. Click again to remove it."; return; }
+    removePlate(p);
+  });
+  Q.clear.addEventListener("click", () => { syncCur(); plates.filter((p) => p.saved && p.checked).forEach(removePlate); });
+
+  // sliders: plates nobody has changed get fresh boxes; changed and checked plates keep theirs
+  let sliderTimer = 0;
+  function slidersChanged() {
+    clearTimeout(sliderTimer);
+    sliderTimer = setTimeout(() => {
+      syncCur();
+      plates.forEach((p) => { if (p.status === "ready" && !p.touched && !p.checked && p.res && !p.res.resumed) p.stale = true; });
+      if (cur && cur.stale) openPlate(cur, true);
+      else if (cur && ed) setStatus(cur.checked || cur.touched ? "This plate keeps its boxes because you changed or checked it. Unchanged plates use the new setting." : "", null);
+    }, 250);
+  }
+
+  // plates are kept in this browser until they are saved, so a closed tab loses nothing
+  async function idbPlates(mode, fn) {
+    try { const db = await idb(); return await new Promise((res, rej) => { const t = db.transaction(PSTORE, mode), r = fn(t.objectStore(PSTORE)); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); }
+    catch (e) { return undefined; }
+  }
+  function persistPlate(p) {
+    if (!plates.includes(p)) return;
+    const rec = { id: p.id, order: p.order, name: p.name, blob: p.blob, thumb: p.thumb || null, status: p.status === "counting" ? "queued" : p.status, err: p.err || null,
+      edit: p.edit, raw: p.res ? p.res.raw : null, classes: p.res ? p.res.classes : null, resumed: !!(p.res && p.res.resumed),
+      checked: !!p.checked, saved: !!p.saved, touched: !!p.touched };
+    idbPlates("readwrite", (st) => st.put(rec));
+  }
+  const idbPlateDel = (id) => idbPlates("readwrite", (st) => st.delete(id));
+  let persistTimer = 0;
+  function schedulePersist() { clearTimeout(persistTimer); persistTimer = setTimeout(() => { if (cur && ed) { syncCur(); persistPlate(cur); } }, 700); }
+  async function restorePlates() {
+    const recs = await idbPlates("readonly", (st) => st.getAll());
+    if (!recs || !recs.length || plates.length) return;
+    recs.sort((a, b) => a.order - b.order);
+    for (const r of recs) {
+      if (!r.blob) continue;
+      const p = { id: r.id, order: r.order, name: r.name, blob: r.blob, thumb: r.thumb, status: r.status, err: r.err, edit: r.edit,
+        checked: !!r.checked, saved: !!r.saved, touched: !!r.touched, res: null };
+      if (p.status === "ready") p.res = { img: null, px: null, raw: r.raw || [], classes: r.classes || r.edit.classes, cache: new Map(), name: r.name, jpeg: null, resumed: r.resumed };
+      plateSeq = Math.max(plateSeq, r.order + 1);
+      plates.push(p);
+    }
+    if (!plates.length) return;
+    renderQueue();
+    if (!cur) await openPlate(plates.find((p) => !p.checked && p.status === "ready") || plates[0]);
+    setStatus(`${plates.length} ${plates.length === 1 ? "plate" : "plates"} kept in this browser from last time.`, null);
+    pump();
+  }
+  const today = () => { const d = new Date(), z = (v) => String(v).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+  const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0"); };
+  async function exportAs(kind) {
+    showExportMenu(false); syncCur();
+    try {
+      if (kind === "zip") {
+        const list = plates.filter((p) => p.checked && p.edit);
+        if (!list.length) { setStatus("No checked plates yet. Press Plate checked on a plate first.", null, true); return; }
+        setStatus(`Saving ${list.length} checked ${list.length === 1 ? "plate" : "plates"}…`, null);
+        const name = list.length === 1 ? `${dataFor(list[0]).stem}-corrections.zip` : `plates-${today()}-${hhmm()}-corrections.zip`;
+        await saveFile(name, await batchZip(list));
+        list.forEach((p) => { p.saved = true; persistPlate(p); }); renderQueue();
+        setStatus(`Saved ${name} with ${list.length} checked ${list.length === 1 ? "plate" : "plates"}.`, 1); return;
+      }
+      if (kind === "jpg") {
+        if (!cur || !cur.edit) return;
+        const pic = await markedUp(cur, Infinity), name = `${dataFor(cur).stem}-marked.jpg`;
+        await saveFile(name, new Blob([pic.bytes], { type: "image/jpeg" })); setStatus(`Saved ${name}.`, 1); return;
+      }
+      const [scope, fmt] = kind.split("-");
+      let blob, name;
+      if (scope === "p") { // this plate: details, species, photo, every colony
+        if (!cur || !cur.edit) return;
+        const d = dataFor(cur); name = `${d.stem}-result.${fmt}`;
+        blob = fmt === "xlsx" ? buildXlsx(d) : fmt === "docx" ? buildDocx([d], [await markedUp(cur, 1600)]) : buildPdf([d], [await markedUp(cur, 1600)]);
+      } else { // all plates: the species list
+        const list = plates.filter((p) => p.status === "ready" && p.edit);
+        if (!list.length) return;
+        const t = speciesTable(list); name = `plates-${today()}-species.${fmt}`;
+        blob = fmt === "xlsx" ? buildXlsxList(t) : fmt === "docx" ? buildDocx([], [], t) : buildPdf([], [], t);
+      }
+      await saveFile(name, blob);
+      setStatus(`Exported ${name}.`, 1);
+    } catch (e) { saveError(e); }
+  }
+  let expFrom = null;
+  function showExportMenu(open, from) {
+    XP.menu.hidden = !open; expFrom = open ? from : null;
+    if (open) {
+      const nc = plates.filter((p) => p.checked).length, nr = plates.filter((p) => p.status === "ready").length;
+      const zb = XP.menu.querySelector('[data-export="zip"]'); zb.disabled = !nc;
+      $("xZipNote").textContent = nc ? `${nc} checked ${nc === 1 ? "plate" : "plates"} in one .zip` : "Press Plate checked on a plate first";
+      $("xAllHead").textContent = `Species list, all ${nr} plates`; $("xAll").hidden = nr < 2;
+    }
+    document.querySelectorAll("[data-export-menu]").forEach((b) => b.setAttribute("aria-expanded", String(open && b === from)));
+    if (open) { const r = from.getBoundingClientRect(), fr = XP.menu.offsetParent.getBoundingClientRect(); XP.menu.style.top = (r.bottom - fr.top + 6) + "px"; XP.menu.querySelector("button:not(:disabled)").focus(); }
+  }
+  document.querySelectorAll("[data-export-menu]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); showExportMenu(XP.menu.hidden || expFrom !== b, b); }));
+  XP.menu.addEventListener("click", (e) => { const b = e.target.closest("[data-export]"); if (b) exportAs(b.dataset.export); });
+  XP.menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { const f = expFrom; showExportMenu(false); if (f) f.focus(); } });
+  document.addEventListener("click", (e) => { if (!XP.menu.hidden && !XP.menu.contains(e.target)) showExportMenu(false); });
+
+  window.__cc = { run: (f) => addFiles([f]), addFiles, resizeRGBA, range, cropCHW, get last() { return last; }, get ed() { return ed; }, get view() { return V; }, setZoom, focusBox, selectResult, startEditing, exportZip, readZip, selectBox, setLabel, exportAs, exportData, openDeeper, closeDeeper, get dp() { return dp; },
+    get plates() { return plates; }, get cur() { return cur; }, openPlate, checkPlate, syncCur }; // used by tests
 })();
 </script>
